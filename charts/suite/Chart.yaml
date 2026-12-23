@@ -26,7 +26,8 @@ dependencies:
     repository: oci://ghcr.io/forkable-co/charts
     condition: grid0.enabled
   - name: word0
-    # Needs the chart's id0 wiring (word0 chart PR #129) — a 0.21.x patch release.
-    version: "0.21.1"
+    # Needs the chart's id0 wiring (word0 chart PR #129); word0 tracks WordCraft's
+    # minor line, now 0.22 → the first release carrying the wiring is 0.22.0.
+    version: "0.22.0"
     repository: oci://ghcr.io/forkable-co/charts
     condition: word0.enabled
