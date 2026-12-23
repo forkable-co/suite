@@ -1,0 +1,32 @@
+apiVersion: v2
+name: suite
+description: Deploy a chosen subset of the forkable 0-suite as one product — id0 (shared identity) + the gateway (one sign-in + the shell) + the apps you enable, all wired together.
+type: application
+version: 0.0.0
+appVersion: "0.1.0"
+home: https://github.com/forkable-co/suite
+sources:
+  - https://github.com/forkable-co/suite
+
+# The suite is a composition. Each app is a dependency pulled from ghcr (OCI),
+# toggled by its `.enabled` flag — so "care0 + word0 only" is just which flags you
+# set. id0 and the gateway are always on. `helm dependency build` pulls these.
+dependencies:
+  - name: id0
+    version: "0.1.0"
+    repository: oci://ghcr.io/forkable-co/charts
+    condition: id0.enabled
+  - name: gateway
+    version: "0.1.0"
+    repository: oci://ghcr.io/forkable-co/charts
+    condition: gateway.enabled
+  - name: grid0
+    # Needs the chart's id0 wiring (grid0 chart PR #55) — a 0.20.x patch release.
+    version: "0.20.1"
+    repository: oci://ghcr.io/forkable-co/charts
+    condition: grid0.enabled
+  - name: word0
+    # Needs the chart's id0 wiring (word0 chart PR #129) — a 0.21.x patch release.
+    version: "0.21.1"
+    repository: oci://ghcr.io/forkable-co/charts
+    condition: word0.enabled

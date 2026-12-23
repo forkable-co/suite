@@ -1,0 +1,68 @@
+{{- if .Values.seed.enabled }}
+# Post-install/upgrade hook: provision the customer's first org + admin user in id0.
+# Idempotent — a 409 "already registered" on re-run is a no-op. The org is granted
+# all products; the gateway offers only the deployed subset.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-suite-seed
+  labels:
+    app.kubernetes.io/name: suite-seed
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-weight": "5"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 10
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: suite-seed
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      restartPolicy: OnFailure
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: seed
+          image: {{ .Values.seed.image | quote }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          env:
+            - name: ID0_URL
+              value: {{ .Values.seed.id0Url | quote }}
+            - name: ORG
+              value: {{ .Values.seed.orgName | quote }}
+            - name: EMAIL
+              value: {{ .Values.seed.adminEmail | quote }}
+            - name: DISPLAY_NAME
+              value: {{ .Values.seed.adminDisplayName | quote }}
+            - name: PASSWORD
+              value: {{ required "seed.adminPassword is required when seed.enabled" .Values.seed.adminPassword | quote }}
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              echo "waiting for id0 at $ID0_URL ..."
+              i=0
+              until curl -sf "$ID0_URL/health" >/dev/null 2>&1; do
+                i=$((i+1)); [ "$i" -gt 60 ] && echo "id0 not ready after 2m" && exit 1; sleep 2
+              done
+              body=$(printf '{"email":"%s","display_name":"%s","password":"%s","org_name":"%s"}' \
+                "$EMAIL" "$DISPLAY_NAME" "$PASSWORD" "$ORG")
+              code=$(curl -s -o /tmp/r -w '%{http_code}' -X POST "$ID0_URL/v1/auth/signup" \
+                -H 'content-type: application/json' --data "$body")
+              if [ "$code" = "200" ]; then
+                echo "org '$ORG' + admin '$EMAIL' created."
+              elif [ "$code" = "409" ]; then
+                echo "admin already exists — nothing to do."
+              else
+                echo "signup failed: HTTP $code"; cat /tmp/r; exit 1
+              fi
+{{- end }}

@@ -1,0 +1,95 @@
+# Deploy a chosen subset of the forkable suite as one product.
+#
+# Pick the apps you want (enabled: true/false). id0 and the gateway are always on.
+# Provide ONE RSA signing keypair: the private PEM goes to id0 (to sign tokens) and
+# the matching JWKS goes to each app (to validate them) + nowhere else. Generate it:
+#   openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 > id0.pem
+#   # derive the JWKS (kid "id0-1") — see this chart's README.
+#
+# The values under each app's key (id0:, gateway:, grid0:, word0:) are passed
+# straight through to that subchart. Helm values can't self-reference, so the
+# signing key appears under id0 and the JWKS under each app — set them to the same
+# keypair (the README shows a one-liner).
+
+# ---------------------------------------------------------------------------------
+# id0 — the identity authority (always on).
+id0:
+  enabled: true
+  jwt:
+    privateKey: ""        # REQUIRED: the RSA private PEM id0 signs with.
+  postgresql:
+    superuserPassword: "" # REQUIRED
+    appPassword: ""       # REQUIRED
+
+# ---------------------------------------------------------------------------------
+# gateway — one sign-in + the shell (always on).
+gateway:
+  enabled: true
+  gateway:
+    # In-cluster id0 service URL. With release name `acme`, id0's service is
+    # `acme-id0` on port 8099.
+    id0Url: "http://acme-id0:8099"
+    # The apps the switcher offers and where the BROWSER reaches them (ingress URLs).
+    # Must match the enabled apps below.
+    apps:
+      - key: grid0
+        name: grid0
+        url: "https://grid.example.org"
+      - key: word0
+        name: word0
+        url: "https://word.example.org"
+    secureCookies: true
+  ingress:
+    enabled: true
+    hosts:
+      - host: suite.example.org
+        paths:
+          - path: /
+            pathType: Prefix
+
+# ---------------------------------------------------------------------------------
+# The apps. Flip `enabled` to choose the subset. Each needs the shared JWKS so it
+# accepts id0 sign-in, its own DB passwords, and (for browser access) an ingress.
+grid0:
+  enabled: true
+  id0:
+    jwks: ""              # REQUIRED when enabled: id0's JWKS JSON.
+  postgresql:
+    superuserPassword: "" # REQUIRED
+    appPassword: ""       # REQUIRED
+  ingress:
+    enabled: true
+    hosts:
+      - host: grid.example.org
+        paths:
+          - path: /
+            pathType: Prefix
+
+word0:
+  enabled: true
+  id0:
+    jwks: ""              # REQUIRED when enabled: id0's JWKS JSON.
+  postgresql:
+    superuserPassword: "" # REQUIRED
+    appPassword: ""       # REQUIRED
+  ingress:
+    enabled: true
+    hosts:
+      - host: word.example.org
+        paths:
+          - path: /
+            pathType: Prefix
+
+# ---------------------------------------------------------------------------------
+# Seeder — a post-install Job that creates the customer's first org + admin user in
+# id0 (idempotent: a 409 "already registered" on re-run is fine). The org is granted
+# all products; the gateway only offers the deployed subset (gateway.gateway.apps).
+seed:
+  enabled: true
+  orgName: "Acme Inc"
+  adminEmail: "admin@acme.example"
+  adminDisplayName: "Acme Admin"
+  adminPassword: ""       # REQUIRED when seed.enabled (a secret; rotate after first login)
+  # The id0 service URL the Job posts to (defaults to the in-cluster id0 service).
+  id0Url: "http://acme-id0:8099"
+  image: curlimages/curl:8.11.1
