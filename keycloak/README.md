@@ -10,10 +10,23 @@ entitlements at runtime — none of that is baked into the realm here.
 ## Files
 
 - **`realm/forkable-realm.json`** — the realm template: the `forkable` realm with
-  Organizations enabled, the `suite` OIDC client, and the protocol mappers that put
-  the suite's claims in the token — `org` (the caller's org id / the app's tenant),
-  `entitlements` (the products the org may reach), and `aud = 0-suite` (the audience
-  the apps check). No users or orgs: those are runtime data created by id0.
+  Organizations enabled, the `suite` OIDC client (+ the protocol mappers that put the
+  suite's claims in the token — `org` (the caller's org id / the app's tenant),
+  `entitlements` (the products the org may reach), and `aud = 0-suite`), the
+  `suite-admin` realm role, and the **`id0-admin`** service-account client id0
+  authenticates as. No end-user accounts or orgs: those are runtime data id0 creates.
+
+  **`id0-admin`** is provisioned ready to use: a confidential service-account client
+  whose service account holds `realm-management`'s `realm-admin`, with the
+  **`kc-admin-api`** client scope so its token carries the admin-resource audience +
+  scope Keycloak 26.x's admin REST API requires (without that scope the API returns
+  401 even with full admin roles). On import, `client_credentials` for `id0-admin`
+  can call the admin API immediately — no manual role assignment.
+
+  Its `secret` in the template is a **placeholder** (`CHANGEME-id0-admin-secret`).
+  The umbrella renders the real secret into the realm ConfigMap and sets id0's
+  `keycloak.adminClientSecret` to the same value, so the two stay in step. Never
+  deploy the placeholder.
 - **`values.yaml`** — baseline `codecentric/keycloakx` Helm values, pinned to
   **Keycloak 26.8.4**, with `--features=organization` and the realm mounted for
   `--import-realm`. The umbrella renders the realm into a ConfigMap and supplies the
