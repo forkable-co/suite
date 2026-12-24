@@ -51,31 +51,27 @@ helm install acme charts/suite \
   --set keycloak.adminPassword=... --set keycloak.dbPassword=... \
   --set keycloak.id0AdminSecret=SHARED --set id0.keycloak.adminClientSecret=SHARED \
   --set grid0.postgresql.superuserPassword=... --set grid0.postgresql.appPassword=... \
-  --set-file grid0.id0.jwks=realm-jwks.json \
+  --set word0.postgresql.superuserPassword=... --set word0.postgresql.appPassword=... \
+  --set seed.adminPassword=... \
   --set word0.enabled=false        # e.g. deploy grid0 only
 ```
 
-Set the ingress hosts in `values.yaml`, point `id0.keycloak.url` at the in-cluster
-Keycloak service (`<release>-keycloakx-http`), and make the gateway's `apps[].url`
-the apps' browser-reachable URLs.
+No JWKS paste — the apps fetch it from Keycloak (`id0.jwksUrl`, defaulted to the
+in-cluster certs endpoint). Set the ingress hosts in `values.yaml`, point
+`id0.keycloak.url` + the apps' `jwksUrl`/`issuer` at the in-cluster Keycloak service
+(`<release>-keycloakx-http`), the gateway's `oidc.issuer`/`redirectUrl` at the
+browser-reachable Keycloak + gateway URLs, and the `apps[].url` at the apps' URLs.
 
-## Status — what's wired, what's next
+## Status
 
-**Wired + verified** (`helm dependency build` + `template` + `lint`): Keycloak +
-its realm + its Postgres, and **id0** pointed at Keycloak. On install, id0 can
-administer the realm immediately (the realm provisions `id0-admin` with the
-`kc-admin-api` scope + `realm-admin`). *Not yet cluster-deploy-tested.*
+The whole flow is wired and each piece verified against live Keycloak 26.8.4:
+Keycloak (realm + Organizations + Postgres) · **id0** administering it · the first
+org + admin **seeded** on install · **OIDC sign-in** through the gateway · the apps
+accepting the Keycloak token (org + entitlements from Organization membership) with
+the JWKS **fetched by URL**. `helm dependency build` + `template` + `lint` pass for
+the whole composition and for subsets (e.g. `word0.enabled=false`).
 
-**Not yet wired — needs app/gateway code first:**
-- **gateway sign-in** — the gateway still uses id0's old password endpoints (gone);
-  its real OIDC authorization-code flow against Keycloak is the next slice. Until
-  then, treat gateway sign-in as not functional.
-- **app token validation** — grid0/word0 take a *static* JWKS (`<app>.id0.jwks`), so
-  today you must paste the realm's JWKS (from
-  `{keycloak}/realms/forkable/protocol/openid-connect/certs`). Dynamic JWKS fetch
-  (no paste; handles key rotation) is the planned app change.
-- ~~first-admin seeding~~ — **done**: a post-install Job bootstraps the first org +
-  `suite-admin` admin in Keycloak (as the id0-admin service account; idempotent). Set
-  `seed.*` (org, admin email, `seed.adminPassword`).
+Not yet done: a full cluster deploy-test, a suite admin UI over id0, and proving the
+multi-org / MSP / brokered-external-IdP models (the realm topology supports them).
 
 MPL-2.0.

@@ -92,16 +92,16 @@ id0:
     adminRole: suite-admin
 
 # ---------------------------------------------------------------------------------
-# gateway — one sign-in + the shell (always on).
-#
-# NOTE: the current gateway signs users in via id0's password endpoints, which no
-# longer exist (Keycloak owns login now). The gateway's real OIDC authorization-code
-# flow against Keycloak is the next slice; until it lands, treat gateway sign-in as
-# not wired. Its chart still renders.
+# gateway — one sign-in + the shell (always on). OIDC authorization-code against
+# Keycloak. `redirectUrl` is this gateway's public callback; `issuer` must be
+# browser-reachable (the public Keycloak URL), so adjust both for your ingress.
 gateway:
   enabled: true
   gateway:
-    id0Url: "http://acme-id0:8099"
+    oidc:
+      issuer: "https://id.example.org/realms/forkable"
+      clientId: suite
+      redirectUrl: "https://suite.example.org/auth/callback"
     apps:
       - key: grid0
         name: grid0
@@ -120,16 +120,12 @@ gateway:
 
 # ---------------------------------------------------------------------------------
 # The apps. Flip `enabled` to choose the subset. Each validates the Keycloak token
-# the gateway passes it, against the realm's JWKS.
-#
-# NOTE: the apps currently take a STATIC JWKS (id0.jwks) + issuer/audience. Point
-# issuer at the realm and audience at `0-suite`; paste the realm's JWKS JSON (from
-# {keycloak}/realms/forkable/protocol/openid-connect/certs) into id0.jwks. Dynamic
-# JWKS fetch (so no paste, and key rotation is handled) is the planned app change.
+# the gateway passes it, against the realm's JWKS — fetched from `jwksUrl` (no paste).
 grid0:
   enabled: true
   id0:
-    jwks: ""              # REQUIRED when enabled: the realm's JWKS JSON (see note)
+    # In-cluster Keycloak certs endpoint (adjust the release name if not `acme`).
+    jwksUrl: "http://acme-keycloakx-http/realms/forkable/protocol/openid-connect/certs"
     issuer: "http://acme-keycloakx-http/realms/forkable"
     audience: "0-suite"
   postgresql:
@@ -146,7 +142,7 @@ grid0:
 word0:
   enabled: true
   id0:
-    jwks: ""              # REQUIRED when enabled: the realm's JWKS JSON (see note)
+    jwksUrl: "http://acme-keycloakx-http/realms/forkable/protocol/openid-connect/certs"
     issuer: "http://acme-keycloakx-http/realms/forkable"
     audience: "0-suite"
   postgresql:
