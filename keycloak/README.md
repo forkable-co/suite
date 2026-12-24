@@ -10,11 +10,13 @@ entitlements at runtime — none of that is baked into the realm here.
 ## Files
 
 - **`realm/forkable-realm.json`** — the realm template: the `forkable` realm with
-  Organizations enabled, the `suite` OIDC client (+ the protocol mappers that put the
-  suite's claims in the token — `org` (the caller's org id / the app's tenant),
-  `entitlements` (the products the org may reach), and `aud = 0-suite`), the
-  `suite-admin` realm role, and the **`id0-admin`** service-account client id0
-  authenticates as. No end-user accounts or orgs: those are runtime data id0 creates.
+  Organizations enabled, the `suite` OIDC client, a **`suite-identity`** client scope
+  (default on `suite`) whose mappers put the suite's claims in the token — `sub`,
+  `email`, `name`, and **`organization`** (the caller's org id + its `entitlements`,
+  from Keycloak **Organization membership**) — plus an `aud = 0-suite` mapper on the
+  client. Also the `suite-admin` realm role and the **`id0-admin`** service-account
+  client id0 authenticates as. No end-user accounts or orgs: those are runtime data
+  id0 creates (an Organization per tenant, with an `entitlements` attribute).
 
   **`id0-admin`** is provisioned ready to use: a confidential service-account client
   whose service account holds `realm-management`'s `realm-admin`, with the
@@ -35,16 +37,17 @@ entitlements at runtime — none of that is baked into the realm here.
 
 ## How the apps attach
 
-grid0/word0 validate a JWT against a JWKS and read `sub`/`org`/`entitlements`. Point
-them at this realm's issuer + JWKS (`/realms/forkable` and
-`/realms/forkable/protocol/openid-connect/certs`) and the mappers above supply those
-claims.
+grid0/word0 (and the gateway) validate a JWT against a JWKS and read `sub` + the
+`organization` claim. Point them at this realm's issuer + JWKS (`/realms/forkable`
+and `/realms/forkable/protocol/openid-connect/certs`); the `suite-identity` scope
+supplies the claims.
 
-The mappers currently read `org`/`entitlements` from **user attributes**; the
-production shape sources `org` from the user's **Organization membership** and
-`entitlements` from an **Organization attribute** (per-org, set once) via the
-org-membership mapper — wired when id0 provisions Organizations. The claim names the
-apps read are unchanged, so that is mapper config, not an app change.
+The `organization` claim is the org-membership mapper's output — a map keyed by org
+alias: `{ "<alias>": { "id": "<uuid>", "entitlements": ["grid0", ...] } }`. An app
+takes the caller's org, uses its `id` as the tenant and its `entitlements` to gate
+access. So entitlements are a **per-org Organization attribute** id0 sets once — not
+per-user — and org membership is the tenancy. (Verified on Keycloak 26.8.4: a member's
+token carries this claim, and grid0 projects tenant = the Organization id.)
 
 ## Local run
 
