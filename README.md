@@ -74,7 +74,8 @@ administer the realm immediately (the realm provisions `id0-admin` with the
   today you must paste the realm's JWKS (from
   `{keycloak}/realms/forkable/protocol/openid-connect/certs`). Dynamic JWKS fetch
   (no paste; handles key rotation) is the planned app change.
-- **first-admin seeding** — the old id0 signup is gone; `seed.enabled` is `false`
-  until the Keycloak-based bootstrap (first `suite-admin` user + org) lands.
+- ~~first-admin seeding~~ — **done**: a post-install Job bootstraps the first org +
+  `suite-admin` admin in Keycloak (as the id0-admin service account; idempotent). Set
+  `seed.*` (org, admin email, `seed.adminPassword`).
 
 MPL-2.0.
