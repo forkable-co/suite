@@ -1,36 +1,107 @@
 # Deploy a chosen subset of the forkable suite as one product.
 #
+# Identity backbone: Keycloak (the identity engine) + id0 (the identity-api over it).
 # Pick the apps you want (enabled: true/false). id0 and the gateway are always on.
-# Provide ONE RSA signing keypair: the private PEM goes to id0 (to sign tokens) and
-# the matching JWKS goes to each app (to validate them) + nowhere else. Generate it:
-#   openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 > id0.pem
-#   # derive the JWKS (kid "id0-1") — see this chart's README.
 #
-# The values under each app's key (id0:, gateway:, grid0:, word0:) are passed
-# straight through to that subchart. Helm values can't self-reference, so the
-# signing key appears under id0 and the JWKS under each app — set them to the same
-# keypair (the README shows a one-liner).
+# Secrets you MUST set (no defaults — they're secrets):
+#   keycloak.adminPassword        — Keycloak master admin (bootstrap)
+#   keycloak.dbPassword           — Keycloak's bundled Postgres
+#   keycloak.id0AdminSecret       — the id0-admin client secret; see note below
+#   <app>.postgresql.*Password    — each enabled app's database
+#
+# IMPORTANT — the id0-admin secret appears in TWO places that must match (Helm values
+# can't self-reference): `keycloak.id0AdminSecret` (rendered into the imported realm)
+# and `id0.keycloak.adminClientSecret` (what the id0 service authenticates with). Set
+# them to the same value.
 
 # ---------------------------------------------------------------------------------
-# id0 — the identity authority (always on).
+# Keycloak — the identity engine (always on). Bundled via the codecentric/keycloakx
+# subchart (upstream image, pinned to 26.8.4) with a small bundled Postgres.
+keycloak:
+  adminPassword: ""        # REQUIRED — Keycloak master admin bootstrap password
+  dbPassword: ""           # REQUIRED — the bundled Keycloak Postgres password
+  id0AdminSecret: ""       # REQUIRED — must equal id0.keycloak.adminClientSecret
+  postgresImage: postgres:18
+  storage:
+    size: 8Gi
+    storageClassName: ""
+
+# keycloakx subchart values (passed through). We set the image tag, the start args
+# (Organizations + realm import), the DB + admin bootstrap via extraEnv (tpl'd so it
+# can reference the release name), and mount the imported realm from a Secret.
+keycloakx:
+  enabled: true
+  image:
+    tag: "26.8.4"
+  http:
+    relativePath: "/"
+  command: ["/opt/keycloak/bin/kc.sh"]
+  args:
+    - "start"
+    - "--features=organization"
+    - "--import-realm"
+    - "--http-enabled=true"
+    - "--hostname-strict=false"
+    - "--proxy-headers=xforwarded"
+  # DB + admin bootstrap. tpl-rendered in the subchart, so {{ .Release.Name }} works.
+  extraEnv: |
+    - name: KC_DB
+      value: postgres
+    - name: KC_DB_URL_HOST
+      value: "{{ .Release.Name }}-kc-postgres"
+    - name: KC_DB_URL_DATABASE
+      value: keycloak
+    - name: KC_DB_USERNAME
+      value: keycloak
+    - name: KC_DB_PASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: "{{ .Release.Name }}-kc"
+          key: dbPassword
+    - name: KC_BOOTSTRAP_ADMIN_USERNAME
+      value: admin
+    - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: "{{ .Release.Name }}-kc"
+          key: adminPassword
+  extraVolumes: |
+    - name: realm-import
+      secret:
+        secretName: "{{ .Release.Name }}-kc-realm"
+  extraVolumeMounts: |
+    - name: realm-import
+      mountPath: /opt/keycloak/data/import
+      readOnly: true
+  # keycloakx's own DB-password secret machinery is unused (we pass KC_DB_PASSWORD
+  # via extraEnv above); leave database.* empty.
+  database:
+    vendor: ""
+
+# ---------------------------------------------------------------------------------
+# id0 — the identity-api over Keycloak (always on, stateless).
 id0:
   enabled: true
-  jwt:
-    privateKey: ""        # REQUIRED: the RSA private PEM id0 signs with.
-  postgresql:
-    superuserPassword: "" # REQUIRED
-    appPassword: ""       # REQUIRED
+  keycloak:
+    # In-cluster Keycloak URL. With release name `acme`, keycloakx's HTTP service is
+    # `acme-keycloakx-http` on port 80; relativePath "/" above keeps the issuer clean.
+    url: "http://acme-keycloakx-http"
+    realm: forkable
+    adminClientId: id0-admin
+    adminClientSecret: ""   # REQUIRED — must equal keycloak.id0AdminSecret above
+    adminRole: suite-admin
 
 # ---------------------------------------------------------------------------------
 # gateway — one sign-in + the shell (always on).
+#
+# NOTE: the current gateway signs users in via id0's password endpoints, which no
+# longer exist (Keycloak owns login now). The gateway's real OIDC authorization-code
+# flow against Keycloak is the next slice; until it lands, treat gateway sign-in as
+# not wired. Its chart still renders.
 gateway:
   enabled: true
   gateway:
-    # In-cluster id0 service URL. With release name `acme`, id0's service is
-    # `acme-id0` on port 8099.
     id0Url: "http://acme-id0:8099"
-    # The apps the switcher offers and where the BROWSER reaches them (ingress URLs).
-    # Must match the enabled apps below.
     apps:
       - key: grid0
         name: grid0
@@ -48,12 +119,19 @@ gateway:
             pathType: Prefix
 
 # ---------------------------------------------------------------------------------
-# The apps. Flip `enabled` to choose the subset. Each needs the shared JWKS so it
-# accepts id0 sign-in, its own DB passwords, and (for browser access) an ingress.
+# The apps. Flip `enabled` to choose the subset. Each validates the Keycloak token
+# the gateway passes it, against the realm's JWKS.
+#
+# NOTE: the apps currently take a STATIC JWKS (id0.jwks) + issuer/audience. Point
+# issuer at the realm and audience at `0-suite`; paste the realm's JWKS JSON (from
+# {keycloak}/realms/forkable/protocol/openid-connect/certs) into id0.jwks. Dynamic
+# JWKS fetch (so no paste, and key rotation is handled) is the planned app change.
 grid0:
   enabled: true
   id0:
-    jwks: ""              # REQUIRED when enabled: id0's JWKS JSON.
+    jwks: ""              # REQUIRED when enabled: the realm's JWKS JSON (see note)
+    issuer: "http://acme-keycloakx-http/realms/forkable"
+    audience: "0-suite"
   postgresql:
     superuserPassword: "" # REQUIRED
     appPassword: ""       # REQUIRED
@@ -68,7 +146,9 @@ grid0:
 word0:
   enabled: true
   id0:
-    jwks: ""              # REQUIRED when enabled: id0's JWKS JSON.
+    jwks: ""              # REQUIRED when enabled: the realm's JWKS JSON (see note)
+    issuer: "http://acme-keycloakx-http/realms/forkable"
+    audience: "0-suite"
   postgresql:
     superuserPassword: "" # REQUIRED
     appPassword: ""       # REQUIRED
@@ -81,15 +161,11 @@ word0:
             pathType: Prefix
 
 # ---------------------------------------------------------------------------------
-# Seeder — a post-install Job that creates the customer's first org + admin user in
-# id0 (idempotent: a 409 "already registered" on re-run is fine). The org is granted
-# all products; the gateway only offers the deployed subset (gateway.gateway.apps).
+# Seeder — first-admin provisioning.
+#
+# The old flow (POST id0 /v1/auth/signup) is gone: Keycloak owns users now, and
+# id0's org/member endpoints require a suite-admin caller token — a bootstrap the
+# Keycloak-based flow handles (create the first suite-admin user in Keycloak, then
+# their org via id0). That flow is the next slice; the seeder is OFF until then.
 seed:
-  enabled: true
-  orgName: "Acme Inc"
-  adminEmail: "admin@acme.example"
-  adminDisplayName: "Acme Admin"
-  adminPassword: ""       # REQUIRED when seed.enabled (a secret; rotate after first login)
-  # The id0 service URL the Job posts to (defaults to the in-cluster id0 service).
-  id0Url: "http://acme-id0:8099"
-  image: curlimages/curl:8.11.1
+  enabled: false

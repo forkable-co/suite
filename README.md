@@ -1,67 +1,80 @@
 # suite
 
 The **forkable suite umbrella chart** — deploy a chosen subset of the 0-suite as
-**one product**: shared sign-in (id0), the cross-product shell (gateway), and the
-apps you enable, all wired together. "care0 + word0 only" is just which flags you
-set.
+**one product**: the identity engine (Keycloak) + the identity-api (id0) + the
+cross-product shell (gateway) + the apps you enable. "care0 + word0 only" is just
+which flags you set.
 
-Design: [0-contrib `docs/platform-identity-and-shell.md`](https://github.com/forkable-co/0-contrib/blob/main/docs/platform-identity-and-shell.md).
+Design: [0-contrib `docs/identity-architecture.md`](https://github.com/forkable-co/0-contrib/blob/main/docs/identity-architecture.md).
 
 ## What it composes
 
 ```
                  ┌──────────── gateway ────────────┐   one sign-in + the shell
- user ─────────▶ │  signs in to id0, fronts the apps │
+ user ─────────▶ │  OIDC to Keycloak, fronts the apps│
                  └───────┬──────────────┬────────────┘
                    ┌─────▼────┐    ┌─────▼────┐    …enabled apps (grid0, word0, …)
-                   │  grid0   │    │  word0   │    each an id0 client
-                   └─────┬────┘    └─────┬────┘
-                 ┌───────▼────────────────▼────────┐
-                 │  id0 — shared identity + orgs    │
-                 └──────────────────────────────────┘
+                   │  grid0   │    │  word0   │    each validates the Keycloak token
+                   └──────────┘    └──────────┘
+                 ┌──────────────────┐   ┌──────────────────────────────┐
+                 │  Keycloak (IdP)  │◀──│  id0 — identity-api + entitle │
+                 │  users · orgs    │   │  (admin REST over Keycloak)    │
+                 └──────────────────┘   └──────────────────────────────┘
 ```
 
-Each app is a dependency pulled from `oci://ghcr.io/forkable-co/charts`, toggled by
-its `.enabled` flag. id0 and the gateway are always on. A post-install **seeder**
-creates the customer's first org + admin user.
+- **Keycloak** (via the `codecentric/keycloakx` subchart, image pinned to 26.8.4)
+  is the identity engine: users, login, Organizations (tenants), IdP brokering. The
+  umbrella imports the `forkable` realm (the `suite` OIDC client + claim mappers +
+  the `id0-admin` service-account client) and bundles a small Postgres for it.
+- **id0** administers that realm through Keycloak's admin REST API (orgs, members,
+  per-org product entitlements). Stateless.
+- Each app is a dependency from `oci://ghcr.io/forkable-co/charts`, toggled by its
+  `.enabled` flag.
 
-## One sign-in = one keypair
+## Secrets
 
-Provide a single RSA keypair: id0 **signs** tokens with the private key; every app
-**validates** them against the matching JWKS.
+No token-signing keypair any more — Keycloak signs. Provide:
 
-```sh
-openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 > id0.pem
-# derive the JWKS (kid "id0-1"): modulus -> base64url(n), e = AQAB
-N=$(openssl rsa -in id0.pem -noout -modulus | sed 's/^Modulus=//' | \
-    python3 -c 'import sys,base64;print(base64.urlsafe_b64encode(bytes.fromhex(sys.stdin.read().strip())).rstrip(b"=").decode())')
-printf '{"keys":[{"kty":"RSA","use":"sig","alg":"RS256","kid":"id0-1","n":"%s","e":"AQAB"}]}' "$N" > id0.jwks.json
-```
+| value | what |
+|-------|------|
+| `keycloak.adminPassword` | Keycloak master-admin bootstrap |
+| `keycloak.dbPassword` | the bundled Keycloak Postgres |
+| `keycloak.id0AdminSecret` **and** `id0.keycloak.adminClientSecret` | the `id0-admin` client secret — **set both to the same value** (Helm values can't self-reference; one is rendered into the realm, one is what id0 authenticates with) |
+| `<app>.postgresql.{superuser,app}Password` | each enabled app's database |
+| `<app>.id0.jwks` | the realm's JWKS JSON (see the caveat below) |
 
 ## Install (choose your subset)
 
 ```sh
 helm dependency build charts/suite
 helm install acme charts/suite \
-  --set-file id0.jwt.privateKey=id0.pem \
-  --set-file grid0.id0.jwks=id0.jwks.json \
-  --set-file word0.id0.jwks=id0.jwks.json \
-  --set id0.postgresql.superuserPassword=... --set id0.postgresql.appPassword=... \
+  --set keycloak.adminPassword=... --set keycloak.dbPassword=... \
+  --set keycloak.id0AdminSecret=SHARED --set id0.keycloak.adminClientSecret=SHARED \
   --set grid0.postgresql.superuserPassword=... --set grid0.postgresql.appPassword=... \
-  --set word0.postgresql.superuserPassword=... --set word0.postgresql.appPassword=... \
-  --set seed.adminPassword=... \
+  --set-file grid0.id0.jwks=realm-jwks.json \
   --set word0.enabled=false        # e.g. deploy grid0 only
 ```
 
-Set the ingress hosts in `values.yaml` (the gateway's `apps[].url` must be the
-apps' browser-reachable URLs), and point `gateway.gateway.id0Url` / `seed.id0Url`
-at the in-cluster id0 service (`<release>-id0:8099`).
+Set the ingress hosts in `values.yaml`, point `id0.keycloak.url` at the in-cluster
+Keycloak service (`<release>-keycloakx-http`), and make the gateway's `apps[].url`
+the apps' browser-reachable URLs.
 
-## Prerequisites
+## Status — what's wired, what's next
 
-The subchart versions in `Chart.yaml` must be published to ghcr first:
-`id0` and `gateway` (released), and `grid0`/`word0` **with the chart's id0 wiring**
-(grid0 chart PR #55 / word0 chart PR #129 → a patch release each). Until those land,
-pin the app versions to the releases that include the wiring.
+**Wired + verified** (`helm dependency build` + `template` + `lint`): Keycloak +
+its realm + its Postgres, and **id0** pointed at Keycloak. On install, id0 can
+administer the realm immediately (the realm provisions `id0-admin` with the
+`kc-admin-api` scope + `realm-admin`). *Not yet cluster-deploy-tested.*
+
+**Not yet wired — needs app/gateway code first:**
+- **gateway sign-in** — the gateway still uses id0's old password endpoints (gone);
+  its real OIDC authorization-code flow against Keycloak is the next slice. Until
+  then, treat gateway sign-in as not functional.
+- **app token validation** — grid0/word0 take a *static* JWKS (`<app>.id0.jwks`), so
+  today you must paste the realm's JWKS (from
+  `{keycloak}/realms/forkable/protocol/openid-connect/certs`). Dynamic JWKS fetch
+  (no paste; handles key rotation) is the planned app change.
+- **first-admin seeding** — the old id0 signup is gone; `seed.enabled` is `false`
+  until the Keycloak-based bootstrap (first `suite-admin` user + org) lands.
 
 MPL-2.0.
