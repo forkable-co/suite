@@ -24,8 +24,8 @@ dependencies:
     repository: oci://ghcr.io/forkable-co/charts
     condition: id0.enabled
   - name: gateway
-    # 0.3.0: polished suite admin UI (@0/ui standard) with full org/member CRUD.
-    version: "0.3.0"
+    # 0.3.1: return to the original page (e.g. /admin) after sign-in.
+    version: "0.3.1"
     repository: oci://ghcr.io/forkable-co/charts
     condition: gateway.enabled
   - name: grid0
