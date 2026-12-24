@@ -4,6 +4,14 @@
   "organizationsEnabled": true,
   "loginWithEmailAllowed": true,
   "registrationEmailAsUsername": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "suite-admin",
+        "description": "May administer the suite via id0 (orgs, members, entitlements)."
+      }
+    ]
+  },
   "clients": [
     {
       "clientId": "suite",
@@ -50,6 +58,28 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "id0-admin",
+      "name": "id0 identity-api",
+      "description": "Service account the id0 service authenticates as to administer this realm.",
+      "enabled": true,
+      "publicClient": false,
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "secret": "CHANGEME-id0-admin-secret",
+      "defaultClientScopes": ["web-origins", "acr", "roles", "profile", "basic", "email", "kc-admin-api"]
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-id0-admin",
+      "enabled": true,
+      "serviceAccountClientId": "id0-admin",
+      "clientRoles": {
+        "realm-management": ["realm-admin"]
+      }
     }
   ]
 }
