@@ -66,6 +66,12 @@ spec:
                 secretKeyRef:
                   name: {{ .Release.Name }}-kc
                   key: seedAdminPassword
+          volumeMounts:
+            # kcadm writes its session config to ~/.keycloak/kcadm.config; its launcher
+            # pins user.home=/opt/keycloak regardless of $HOME, and the root FS is
+            # read-only — so mount a writable emptyDir at exactly that path.
+            - name: kcadm-home
+              mountPath: /opt/keycloak/.keycloak
           command: ["/usr/bin/env", "bash", "-c"]
           args:
             - |
@@ -101,4 +107,7 @@ spec:
               "$KCADM" create "organizations/$ORGID/members" -r "$REALM" -b "\"$UID_\"" 2>/dev/null \
                 && echo "added $ADMIN_EMAIL to org" || echo "$ADMIN_EMAIL already a member"
               echo "bootstrap complete: $ADMIN_EMAIL is $ADMIN_ROLE in '$ORG_NAME'"
+      volumes:
+        - name: kcadm-home
+          emptyDir: {}
 {{- end }}
