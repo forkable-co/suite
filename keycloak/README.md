@@ -59,3 +59,47 @@ docker run --rm -p 8086:8080 -e KEYCLOAK_ADMIN=admin -e KEYCLOAK_ADMIN_PASSWORD=
   -e KC_HOSTNAME_STRICT=false -v "$PWD/realm:/opt/keycloak/data/import:ro" \
   quay.io/keycloak/keycloak:26.8.4 start-dev --features=organization --import-realm
 ```
+
+## The three org models (one topology)
+
+All three deployment models the suite targets are the **same realm topology** — one
+`forkable` realm, one Keycloak **Organization per tenant** — differing only in who
+runs the deployment and how wide an admin's scope is:
+
+1. **Single org, self-serve** — one customer runs the suite for themselves. Their
+   suite-admin manages their own org (users, entitlements) in the admin UI. Low
+   technical bar: no IdP work needed.
+2. **MSP / group, central** — one operator manages many tenants. A suite-admin sees
+   and manages every Organization in the realm from the admin UI (create orgs,
+   set per-org entitlements, add members). (Verified: one admin managing Acme +
+   Globex side by side.)
+3. **Forkable-hosted** — Forkable runs the deployment and onboards customers as
+   Organizations. Same mechanics as (2); only the deploy owner differs.
+
+The escape hatch for hard isolation is **realm-per-customer** (separate realms), at
+the cost of cross-tenant central management.
+
+## Per-org brokered external IdP (federation)
+
+Any org can delegate sign-in to the customer's **own** IdP (their Keycloak/Okta/Azure
+AD), while still being a tenant of the suite. This is identity-first brokering:
+
+- Add an identity provider to the realm (OIDC/SAML) for the customer's IdP.
+- Give the Organization a **domain** (e.g. `acme.test`) and **link the IdP to the
+  org**.
+- Then a user entering `someone@acme.test` at sign-in is offered / routed to that IdP;
+  after authenticating there they are **brokered into the realm as a member of the
+  org** (set the IdP's `trustEmail` so a verified external email needs no re-verify),
+  and get the same `organization` claim (org id + entitlements) as a native user.
+
+Verified on Keycloak 26.8.4 end-to-end: `alice@acme.test` → routed to a separate
+`customer-idp` realm → authenticated there → brokered into `forkable`, federated-linked
+to `customer-idp`, and auto-joined to the Acme org.
+
+> Deployment note: give Keycloak **one** browser-and-server-reachable hostname.
+> Brokering mints and validates tokens by issuer, so a split between the browser URL
+> and the in-cluster URL makes the brokered token's issuer/userinfo checks fail. In
+> the umbrella, that is the single ingress hostname both the browser and id0 use.
+
+id0 will grow endpoints to manage per-org IdP links over the admin API (so the admin
+UI can wire federation without kubectl); today it is realm config.
