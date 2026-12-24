@@ -1,0 +1,85 @@
+{
+  "realm": "forkable",
+  "enabled": true,
+  "organizationsEnabled": true,
+  "loginWithEmailAllowed": true,
+  "registrationEmailAsUsername": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "suite-admin",
+        "description": "May administer the suite via id0 (orgs, members, entitlements)."
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "suite",
+      "name": "forkable suite",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": ["*"],
+      "webOrigins": ["+"],
+      "protocolMappers": [
+        {
+          "name": "org",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "org",
+            "claim.name": "org",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "entitlements",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "entitlements",
+            "claim.name": "entitlements",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "aud-0suite",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "0-suite",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "id0-admin",
+      "name": "id0 identity-api",
+      "description": "Service account the id0 service authenticates as to administer this realm.",
+      "enabled": true,
+      "publicClient": false,
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "secret": "CHANGEME-id0-admin-secret",
+      "defaultClientScopes": ["web-origins", "acr", "roles", "profile", "basic", "email", "kc-admin-api"]
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-id0-admin",
+      "enabled": true,
+      "serviceAccountClientId": "id0-admin",
+      "clientRoles": {
+        "realm-management": ["realm-admin"]
+      }
+    }
+  ]
+}

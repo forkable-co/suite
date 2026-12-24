@@ -12,8 +12,14 @@ sources:
 # toggled by its `.enabled` flag — so "care0 + word0 only" is just which flags you
 # set. id0 and the gateway are always on. `helm dependency build` pulls these.
 dependencies:
+  # Keycloak — the identity engine (users, login, Organizations, IdP brokering).
+  # The upstream quay.io/keycloak/keycloak image; we pin image.tag to 26.8.4.
+  - name: keycloakx
+    version: "7.4.1"
+    repository: https://codecentric.github.io/helm-charts
+    condition: keycloakx.enabled
   - name: id0
-    version: "0.1.0"
+    version: "0.2.0"
     repository: oci://ghcr.io/forkable-co/charts
     condition: id0.enabled
   - name: gateway
