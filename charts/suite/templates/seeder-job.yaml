@@ -1,7 +1,8 @@
 {{- if .Values.seed.enabled }}
-# Post-install/upgrade hook: provision the customer's first org + admin user in id0.
-# Idempotent — a 409 "already registered" on re-run is a no-op. The org is granted
-# all products; the gateway offers only the deployed subset.
+# Post-install/upgrade hook: bootstrap the customer's first org + admin in Keycloak,
+# as the id0-admin service account (realm-admin). Idempotent — re-runs are no-ops.
+# The admin gets the suite-admin realm role (so they can drive id0) and membership in
+# the org, whose `entitlements` attribute gates which products they see.
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -25,44 +26,79 @@ spec:
       restartPolicy: OnFailure
       securityContext:
         runAsNonRoot: true
-        runAsUser: 10001
+        runAsUser: 1000
       containers:
         - name: seed
-          image: {{ .Values.seed.image | quote }}
+          image: "quay.io/keycloak/keycloak:26.8.4"
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
           env:
-            - name: ID0_URL
-              value: {{ .Values.seed.id0Url | quote }}
-            - name: ORG
+            - name: KC_URL
+              value: "http://{{ .Release.Name }}-keycloakx-http"
+            - name: REALM
+              value: {{ .Values.keycloak.realm | default "forkable" | quote }}
+            - name: CLIENT_ID
+              value: {{ .Values.id0.keycloak.adminClientId | default "id0-admin" | quote }}
+            - name: CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-kc
+                  key: id0AdminSecret
+            - name: ADMIN_ROLE
+              value: {{ .Values.id0.keycloak.adminRole | default "suite-admin" | quote }}
+            - name: ORG_NAME
               value: {{ .Values.seed.orgName | quote }}
-            - name: EMAIL
+            - name: ORG_ALIAS
+              value: {{ .Values.seed.orgAlias | quote }}
+            - name: ENTITLEMENTS
+              value: {{ .Values.seed.entitlements | toJson | quote }}
+            - name: ADMIN_EMAIL
               value: {{ .Values.seed.adminEmail | quote }}
-            - name: DISPLAY_NAME
-              value: {{ .Values.seed.adminDisplayName | quote }}
-            - name: PASSWORD
-              value: {{ required "seed.adminPassword is required when seed.enabled" .Values.seed.adminPassword | quote }}
-          command: ["/bin/sh", "-c"]
+            - name: ADMIN_FIRST
+              value: {{ .Values.seed.adminFirstName | default "Suite" | quote }}
+            - name: ADMIN_LAST
+              value: {{ .Values.seed.adminLastName | default "Admin" | quote }}
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-kc
+                  key: seedAdminPassword
+          command: ["/usr/bin/env", "bash", "-c"]
           args:
             - |
-              set -eu
-              echo "waiting for id0 at $ID0_URL ..."
+              set -euo pipefail
+              KCADM=/opt/keycloak/bin/kcadm.sh
+              echo "waiting for Keycloak at $KC_URL ..."
               i=0
-              until curl -sf "$ID0_URL/health" >/dev/null 2>&1; do
-                i=$((i+1)); [ "$i" -gt 60 ] && echo "id0 not ready after 2m" && exit 1; sleep 2
+              until "$KCADM" config credentials --server "$KC_URL" --realm "$REALM" --client "$CLIENT_ID" --secret "$CLIENT_SECRET" >/dev/null 2>&1; do
+                i=$((i+1)); [ "$i" -gt 90 ] && echo "Keycloak not ready" && exit 1; sleep 2
               done
-              body=$(printf '{"email":"%s","display_name":"%s","password":"%s","org_name":"%s"}' \
-                "$EMAIL" "$DISPLAY_NAME" "$PASSWORD" "$ORG")
-              code=$(curl -s -o /tmp/r -w '%{http_code}' -X POST "$ID0_URL/v1/auth/signup" \
-                -H 'content-type: application/json' --data "$body")
-              if [ "$code" = "200" ]; then
-                echo "org '$ORG' + admin '$EMAIL' created."
-              elif [ "$code" = "409" ]; then
-                echo "admin already exists — nothing to do."
+              echo "authenticated as $CLIENT_ID"
+              ORGID=$("$KCADM" get organizations -r "$REALM" -q "search=$ORG_NAME" --fields id --format csv --noquotes 2>/dev/null | head -1 || true)
+              if [ -z "$ORGID" ]; then
+                "$KCADM" create organizations -r "$REALM" -s "name=$ORG_NAME" -s "alias=$ORG_ALIAS" \
+                  -s "domains=[{\"name\":\"$ORG_ALIAS.local\"}]" -s "attributes.entitlements=$ENTITLEMENTS"
+                ORGID=$("$KCADM" get organizations -r "$REALM" -q "search=$ORG_NAME" --fields id --format csv --noquotes 2>/dev/null | head -1)
+                echo "created org '$ORG_NAME' ($ORGID)"
               else
-                echo "signup failed: HTTP $code"; cat /tmp/r; exit 1
+                echo "org '$ORG_NAME' already exists ($ORGID)"
               fi
+              UID_=$("$KCADM" get users -r "$REALM" -q "username=$ADMIN_EMAIL" --fields id --format csv --noquotes 2>/dev/null | head -1 || true)
+              if [ -z "$UID_" ]; then
+                "$KCADM" create users -r "$REALM" -s "username=$ADMIN_EMAIL" -s "email=$ADMIN_EMAIL" \
+                  -s enabled=true -s emailVerified=true -s "firstName=$ADMIN_FIRST" -s "lastName=$ADMIN_LAST"
+                UID_=$("$KCADM" get users -r "$REALM" -q "username=$ADMIN_EMAIL" --fields id --format csv --noquotes 2>/dev/null | head -1)
+                "$KCADM" set-password -r "$REALM" --username "$ADMIN_EMAIL" --new-password "$ADMIN_PASSWORD"
+                echo "created admin '$ADMIN_EMAIL' ($UID_)"
+              else
+                echo "admin '$ADMIN_EMAIL' already exists ($UID_) — password left untouched"
+              fi
+              "$KCADM" add-roles -r "$REALM" --uusername "$ADMIN_EMAIL" --rolename "$ADMIN_ROLE" 2>/dev/null \
+                && echo "granted $ADMIN_ROLE" || echo "$ADMIN_ROLE already granted"
+              "$KCADM" create "organizations/$ORGID/members" -r "$REALM" -b "\"$UID_\"" 2>/dev/null \
+                && echo "added $ADMIN_EMAIL to org" || echo "$ADMIN_EMAIL already a member"
+              echo "bootstrap complete: $ADMIN_EMAIL is $ADMIN_ROLE in '$ORG_NAME'"
 {{- end }}

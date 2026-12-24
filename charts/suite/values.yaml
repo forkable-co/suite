@@ -161,11 +161,17 @@ word0:
             pathType: Prefix
 
 # ---------------------------------------------------------------------------------
-# Seeder — first-admin provisioning.
-#
-# The old flow (POST id0 /v1/auth/signup) is gone: Keycloak owns users now, and
-# id0's org/member endpoints require a suite-admin caller token — a bootstrap the
-# Keycloak-based flow handles (create the first suite-admin user in Keycloak, then
-# their org via id0). That flow is the next slice; the seeder is OFF until then.
+# Seeder — a post-install Job that bootstraps the customer's first org + admin in
+# Keycloak (as the id0-admin service account; idempotent). The admin gets the
+# suite-admin realm role and membership in the org; the org's `entitlements` gate
+# which products they see. They then sign in through the gateway.
 seed:
-  enabled: false
+  enabled: true
+  orgName: "Acme Inc"
+  orgAlias: "acme"
+  # Products the first org is entitled to (should be a subset of the enabled apps).
+  entitlements: ["grid0", "word0"]
+  adminEmail: "admin@acme.example"
+  adminFirstName: "Suite"
+  adminLastName: "Admin"
+  adminPassword: ""       # REQUIRED when seed.enabled (a secret; rotate after first login)
