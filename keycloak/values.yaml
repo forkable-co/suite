@@ -1,0 +1,46 @@
+# Keycloak for the forkable suite — the IdP engine (identity-architecture.md).
+#
+# Chart: codecentric/keycloakx (the upstream quay.io/keycloak/keycloak image; NOT
+# Bitnami — it stopped versioned images in Aug 2025). Mirrors the proven Kotahi
+# setup (infrastructure/bicep/projects/kotahi/helm/keycloak); see that for the
+# production reference (HA, ingress, theme, DB). This file is the suite's baseline.
+
+image:
+  repository: quay.io/keycloak/keycloak
+  tag: "26.8.4"          # latest Keycloak at time of writing (2026-12-21)
+
+# Organizations is the suite's multi-tenant model (one realm, an Organization per
+# tenant); the identity-first + org-member-link brokering flow needs it.
+command:
+  - "/opt/keycloak/bin/kc.sh"
+args:
+  - "start"
+  - "--features=organization"
+  - "--import-realm"
+  - "--http-enabled=true"
+  - "--hostname-strict=false"
+  - "--proxy-headers=xforwarded"
+
+# The realm template (keycloak/realm/forkable-realm.json) mounted for --import-realm.
+# The umbrella renders it into a ConfigMap and mounts it here; orgs + users are NOT
+# baked in — id0 (the identity-api) provisions them at runtime via the admin API.
+extraVolumes: |
+  - name: realm-import
+    configMap:
+      name: {{ .Release.Name }}-forkable-realm
+extraVolumeMounts: |
+  - name: realm-import
+    mountPath: /opt/keycloak/data/import
+    readOnly: true
+
+# Admin bootstrap + DB come from the umbrella (secrets). Point at the suite Postgres
+# (or an external managed DB) as a NOSUPERUSER-equivalent app role.
+database:
+  vendor: postgres
+  # host/database/user/password supplied by the umbrella from a secret.
+
+# One replica by default; Keycloak clusters for HA (see Kotahi values) once needed.
+replicas: 1
+
+# A branded login theme (reuse/adapt the Kotahi theme) goes here when ready.
+# extraInitContainers / themes: see infrastructure/.../keycloak.
