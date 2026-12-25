@@ -13,7 +13,7 @@ Design: [0-contrib `docs/identity-architecture.md`](https://github.com/forkable-
                  ┌──────────── gateway ────────────┐   one sign-in + the shell
  user ─────────▶ │  OIDC to Keycloak, fronts the apps│
                  └───────┬──────────────┬────────────┘
-                   ┌─────▼────┐    ┌─────▼────┐    …enabled apps (grid0, word0, …)
+                   ┌─────▼────┐    ┌─────▼────┐    …enabled apps (grid0, word0, pdf0, …)
                    │  grid0   │    │  word0   │    each validates the Keycloak token
                    └──────────┘    └──────────┘
                  ┌──────────────────┐   ┌──────────────────────────────┐
@@ -52,6 +52,7 @@ helm install acme charts/suite \
   --set keycloak.id0AdminSecret=SHARED --set id0.keycloak.adminClientSecret=SHARED \
   --set grid0.postgresql.superuserPassword=... --set grid0.postgresql.appPassword=... \
   --set word0.postgresql.superuserPassword=... --set word0.postgresql.appPassword=... \
+  --set pdf0.postgresql.superuserPassword=... --set pdf0.postgresql.appPassword=... \
   --set seed.adminPassword=... \
   --set word0.enabled=false        # e.g. deploy grid0 only
 ```
