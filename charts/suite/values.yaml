@@ -124,8 +124,19 @@ gateway:
 # ---------------------------------------------------------------------------------
 # The apps. Flip `enabled` to choose the subset. Each validates the Keycloak token
 # the gateway passes it, against the realm's JWKS — fetched from `jwksUrl` (no paste).
+#
+# Content plane (file0): grid0/word0/pdf0 are clients of file0 — the suite document
+# service — over the shared content plane. Point each at file0 with `env.FILE0_URL`
+# below and they surface the shared library (Open from suite) and write edits back
+# (Save to suite); leave it unset and the app runs standalone with no suite library.
+# The default is the in-cluster file0 Service; adjust it to match your file0 Service
+# name (release-prefixed once file0 is folded in as an umbrella dependency). file0
+# itself is deployed separately for now — see scripts/kind-local-content-plane.sh.
 grid0:
   enabled: true
+  # Content-plane document service (see the note above); unset to run standalone.
+  env:
+    FILE0_URL: "http://file0:8100"
   id0:
     # In-cluster Keycloak certs endpoint (adjust the release name if not `acme`).
     jwksUrl: "http://acme-keycloakx-http/realms/forkable/protocol/openid-connect/certs"
@@ -144,6 +155,9 @@ grid0:
 
 word0:
   enabled: true
+  # Content-plane document service (see the note above); unset to run standalone.
+  env:
+    FILE0_URL: "http://file0:8100"
   id0:
     jwksUrl: "http://acme-keycloakx-http/realms/forkable/protocol/openid-connect/certs"
     issuer: "http://acme-keycloakx-http/realms/forkable"
@@ -161,6 +175,9 @@ word0:
 
 pdf0:
   enabled: true
+  # Content-plane document service (see the note above); unset to run standalone.
+  env:
+    FILE0_URL: "http://file0:8100"
   id0:
     jwksUrl: "http://acme-keycloakx-http/realms/forkable/protocol/openid-connect/certs"
     issuer: "http://acme-keycloakx-http/realms/forkable"
