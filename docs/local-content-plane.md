@@ -13,28 +13,31 @@ Design: 0-contrib `docs/content-plane-phasing.md` and
 ## The kind profile
 
 `charts/suite/values-kind.yaml` is a committed **local-only (lofi) profile**: every
-app enabled, NodePorts, the kind node-IP URLs, the content-plane wiring (`FILE0_URL`,
-launcher, entitlements), and fixed throwaway dev credentials.
+app enabled, NodePorts, the kind node-IP URLs, and the content-plane wiring
+(`FILE0_URL`, launcher, entitlements). It carries **no credentials** — every
+password/secret is left empty and supplied at install time (see below).
 
-> ⚠️ Local kind only. Those credentials are not secrets — never reuse them, and never
-> base a real install on this file. It assumes the `kind-suite` node IP `172.28.0.2`;
-> the script substitutes your actual IP if it differs.
+> ⚠️ Local kind only — do not base a real install on this file. It assumes the
+> `kind-suite` node IP `172.28.0.2`; the script substitutes your actual IP if it
+> differs.
 
-So the suite is one command:
+Because the passwords are empty, `helm install -f values-kind.yaml` on its own fails
+the chart's "required" checks. Use the script, which generates them (and also builds
+file0/pdf0 from local source — they aren't published as runnable images yet):
 
 ```sh
-helm install acme charts/suite -f charts/suite/values-kind.yaml
+./scripts/kind-local-content-plane.sh
 ```
 
-file0 and pdf0 aren't published to ghcr as runnable images yet (file0's chart is, but
-its code — and pdf0's file0-client — still ship from source), so use the script, which
-builds those two locally first.
+If you'd rather drive Helm directly, pass each secret yourself, e.g.
+`helm install acme charts/suite -f charts/suite/values-kind.yaml --set keycloak.adminPassword=… --set seed.adminPassword=… …`.
 
 ## Prerequisites
 
-- A fresh-ish `kind-suite` cluster. The profile's fixed dev DB passwords must match
-  the Postgres volumes, so don't point it at a cluster seeded with different
-  passwords — delete and recreate instead.
+- A fresh-ish `kind-suite` cluster. Credentials are generated on first run and reused
+  from the cluster's Secrets afterwards, so the DB passwords stay matched to the
+  Postgres volumes — but don't point it at a cluster already seeded with *different*
+  passwords (delete and recreate instead).
 - `file0` and `pdf0` checked out as sibling repos (override paths with `FILE0_DIR` /
   `PDF0_DIR`); pdf0 on the branch carrying its file0-client work until it merges.
 - `docker`, `kind`, `kubectl`, `helm`, `openssl` on `PATH`.
@@ -45,10 +48,10 @@ builds those two locally first.
 ./scripts/kind-local-content-plane.sh
 ```
 
-It builds file0 + pdf0 from local source, loads them into kind, installs/upgrades the
-umbrella from `values-kind.yaml` (substituting your node IP if needed), pins the apps'
-NodePorts (their charts don't expose a fixed `service.nodePort`), and entitles the
-seeded org. Everything else is in the profile. URLs (on the kind node IP, e.g.
+It builds file0 + pdf0 from local source, loads them into kind, generates/reuses the
+dev credentials, installs/upgrades the umbrella from `values-kind.yaml` (substituting
+your node IP if needed), pins the apps' NodePorts (their charts don't expose a fixed
+`service.nodePort`), and entitles the seeded org. URLs (on the kind node IP, e.g.
 `172.28.0.2`):
 
 | what | URL |
@@ -58,8 +61,30 @@ seeded org. Everything else is in the profile. URLs (on the kind node IP, e.g.
 | pdf0 | `http://<node-ip>:32084/app/` |
 | Keycloak | `http://<node-ip>:32080` |
 
-Sign in through the shell as the seeded admin (`admin@acme.test`; password
-`LocalDev-admin-1` — local only). The launcher lists grid0, word0, file0 and pdf0.
+The script prints the seeded admin's sign-in password at the end (and how to retrieve
+every credential later — see below). The launcher lists grid0, word0, file0 and pdf0.
+
+## Capturing the generated credentials
+
+Credentials are generated once and stored only in the cluster's Secrets; the script
+echoes the sign-in password and reuses all of them (never rotating) on re-runs. To
+read them back at any time (`<ctx>` = `kind-suite`, `<release>` = `acme`):
+
+```sh
+# Shell sign-in password (seeded org admin, admin@acme.test)
+kubectl --context kind-suite get secret acme-kc -o jsonpath='{.data.seedAdminPassword}' | base64 -d; echo
+
+# Keycloak master admin (user: admin) / bundled KC Postgres / id0-admin client secret
+kubectl --context kind-suite get secret acme-kc -o jsonpath='{.data.adminPassword}'  | base64 -d; echo
+kubectl --context kind-suite get secret acme-kc -o jsonpath='{.data.dbPassword}'     | base64 -d; echo
+kubectl --context kind-suite get secret acme-kc -o jsonpath='{.data.id0AdminSecret}' | base64 -d; echo
+
+# A per-app database's passwords (app ∈ grid0 | word0 | pdf0 | file0)
+kubectl --context kind-suite get secret acme-file0 -o jsonpath='{.data.POSTGRES_SUPERUSER_PASSWORD}' | base64 -d; echo
+kubectl --context kind-suite get secret acme-file0 -o jsonpath='{.data.POSTGRES_APP_PASSWORD}'       | base64 -d; echo
+```
+
+The smoke test reads the admin password from `acme-kc/seedAdminPassword` the same way.
 
 ## Prove the cross-app flow
 

@@ -1,13 +1,16 @@
 # Local kind (lofi) profile for the whole suite — grid0 + word0 + pdf0 + file0 behind
 # id0 + the gateway, all on one kind node's NodePorts. Bring the suite up with:
 #
-#   helm install acme charts/suite -f charts/suite/values-kind.yaml
-#   # or via scripts/kind-local-content-plane.sh, which also builds file0/pdf0 from
-#   # local source, pins NodePorts, and entitles the seeded org.
+#   ./scripts/kind-local-content-plane.sh
 #
-# ⚠️  LOCAL KIND ONLY. The credentials below are fixed throwaway values for a
-#     disposable local cluster — NOT secrets. Never reuse them anywhere real, and
-#     never base a non-local install on this file.
+# ⚠️  LOCAL KIND ONLY — do not base a non-local install on this file.
+#
+# Credentials are NOT committed here: every password/secret below is left empty and
+# supplied at install time by kind-local-content-plane.sh, which generates one on
+# first run and reuses it from the cluster's own Secrets afterwards (so re-runs are
+# stable). That means `helm install -f values-kind.yaml` ALONE will fail the chart's
+# "required" checks — run the script, or pass your own `--set <field>=…` for each.
+# See "Capturing the generated credentials" in docs/local-content-plane.md.
 #
 # Node IP: these URLs assume the `kind-suite` control-plane IP `172.28.0.2` (the
 # usual value on the custom `kind` docker network). If yours differs, override it —
@@ -15,9 +18,9 @@
 
 # --- Keycloak (identity engine) -------------------------------------------------
 keycloak:
-  adminPassword: "localdev-kc-admin"
-  dbPassword: "localdev-kc-db"
-  id0AdminSecret: "localdev-id0-admin-secret"   # must equal id0.keycloak.adminClientSecret
+  adminPassword: ""      # supplied by the script (generated/reused)
+  dbPassword: ""         # supplied by the script
+  id0AdminSecret: ""     # supplied by the script; kept equal to id0.keycloak.adminClientSecret
 
 keycloakx:
   enabled: true
@@ -57,7 +60,7 @@ id0:
     url: "http://172.28.0.2:32080"
     realm: forkable
     adminClientId: id0-admin
-    adminClientSecret: "localdev-id0-admin-secret"   # must equal keycloak.id0AdminSecret
+    adminClientSecret: ""   # supplied by the script; kept equal to keycloak.id0AdminSecret
     adminRole: suite-admin
 
 # --- gateway (one sign-in + the shell) ------------------------------------------
@@ -103,8 +106,8 @@ grid0:
     issuer: "http://172.28.0.2:32080/realms/forkable"
     audience: "0-suite"
   postgresql:
-    superuserPassword: "localdev-grid0-su"
-    appPassword: "localdev-grid0-app"
+    superuserPassword: ""   # supplied by the script
+    appPassword: ""         # supplied by the script
 
 word0:
   enabled: true
@@ -119,8 +122,8 @@ word0:
     issuer: "http://172.28.0.2:32080/realms/forkable"
     audience: "0-suite"
   postgresql:
-    superuserPassword: "localdev-word0-su"
-    appPassword: "localdev-word0-app"
+    superuserPassword: ""   # supplied by the script
+    appPassword: ""         # supplied by the script
 
 pdf0:
   enabled: true
@@ -140,8 +143,8 @@ pdf0:
     issuer: "http://172.28.0.2:32080/realms/forkable"
     audience: "0-suite"
   postgresql:
-    superuserPassword: "localdev-pdf0-su"
-    appPassword: "localdev-pdf0-app"
+    superuserPassword: ""   # supplied by the script
+    appPassword: ""         # supplied by the script
 
 file0:
   enabled: true
@@ -159,8 +162,8 @@ file0:
     issuer: "http://172.28.0.2:32080/realms/forkable"
     audience: "0-suite"
   postgresql:
-    superuserPassword: "localdev-file0-su"
-    appPassword: "localdev-file0-app"
+    superuserPassword: ""   # supplied by the script
+    appPassword: ""         # supplied by the script
 
 # --- Seeder (first org + admin) -------------------------------------------------
 seed:
@@ -171,4 +174,4 @@ seed:
   adminEmail: "admin@acme.test"
   adminFirstName: "Suite"
   adminLastName: "Admin"
-  adminPassword: "LocalDev-admin-1"
+  adminPassword: ""   # supplied by the script (this is the shell sign-in password)
