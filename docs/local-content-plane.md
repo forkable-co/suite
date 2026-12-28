@@ -26,8 +26,12 @@ and pdf0 (`feat/file0-client`).
 
 This builds the two images, loads them into kind, installs file0 + pdf0 (each with a
 bundled NOSUPERUSER Postgres), pins their NodePorts, entitles the seeded org to
-`file0` + `pdf0`, and adds them to the gateway's app launcher. It prints the URLs at
-the end (all on the kind node IP, e.g. `172.28.0.2`):
+`file0` + `pdf0`, and adds them to the gateway's app launcher. It also wires
+`FILE0_URL` onto the umbrella's word0/grid0 **through the chart** (a
+`helm upgrade acme --reuse-values`), so they can Open from / Save to the shared
+library — this is a chart value now (`charts/suite/values.yaml` sets `FILE0_URL`
+for word0/grid0/pdf0), not a manual `kubectl set env`. It prints the URLs at the
+end (all on the kind node IP, e.g. `172.28.0.2`):
 
 | what | URL |
 |------|-----|

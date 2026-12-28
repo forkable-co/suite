@@ -21,6 +21,7 @@ KIND_CLUSTER=${KIND_CLUSTER:-suite}
 RELEASE=${RELEASE:-acme}
 FILE0_DIR=${FILE0_DIR:-"$(cd "$(dirname "$0")/../../file0" && pwd)"}
 PDF0_DIR=${PDF0_DIR:-"$(cd "$(dirname "$0")/../../pdf0" && pwd)"}
+SUITE_CHART=${SUITE_CHART:-"$(cd "$(dirname "$0")/../charts/suite" && pwd)"}
 FILE0_NODEPORT=${FILE0_NODEPORT:-32083}
 PDF0_NODEPORT=${PDF0_NODEPORT:-32084}
 KC_NODEPORT=${KC_NODEPORT:-32080}
@@ -59,6 +60,19 @@ helm --kube-context "$CTX" upgrade --install pdf0 "$PDF0_DIR/charts/pdf0" \
   --set postgresql.superuserPassword="$p0_su" --set postgresql.appPassword="$p0_app" \
   --set id0.jwksUrl="$JWKS" --set id0.issuer="$ISSUER" --set id0.audience=0-suite \
   --set env.FILE0_URL="http://file0:8100" --set env.MAX_CONNECTIONS="10"
+
+# --- 3b. Wire FILE0_URL onto the umbrella's word0/grid0 -------------------------
+# These run inside the `acme` umbrella release, so their FILE0_URL comes from the
+# umbrella chart (charts/suite/values.yaml sets it for word0/grid0/pdf0) — not a
+# post-install `kubectl set env`. A fresh `helm install acme charts/suite` already
+# carries it; for an umbrella installed before that value existed, layer it on with
+# --reuse-values (which keeps the existing release's values + enabled set, and only
+# adds these two env entries). `helm dependency build` makes the local chart's
+# subcharts resolvable first.
+helm --kube-context "$CTX" dependency build "$SUITE_CHART" >/dev/null
+helm --kube-context "$CTX" upgrade "$RELEASE" "$SUITE_CHART" --reuse-values \
+  --set word0.env.FILE0_URL="http://file0:8100" \
+  --set grid0.env.FILE0_URL="http://file0:8100"
 
 # --- 4. Pin stable NodePorts so the shell URLs don't move -----------------------
 kubectl --context "$CTX" patch svc file0 -p \
