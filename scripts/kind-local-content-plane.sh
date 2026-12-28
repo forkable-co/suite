@@ -5,21 +5,23 @@
 # profile charts/suite/values-kind.yaml.
 #
 # It builds the two apps that aren't published yet (file0 + pdf0) from local source,
-# loads them into kind, installs/upgrades the umbrella with the kind profile, pins
-# the apps' NodePorts (their charts don't expose a fixed nodePort), and entitles the
-# seeded org. Everything else — the enabled set, FILE0_URL, the launcher, dev
-# credentials — lives in values-kind.yaml, so there are no ad-hoc `--set`/`set env`
-# patches to keep in sync.
+# loads them into kind, generates (or reuses) the dev credentials, installs/upgrades
+# the umbrella with the kind profile, pins the apps' NodePorts (their charts don't
+# expose a fixed nodePort), and entitles the seeded org. The structural config — the
+# enabled set, FILE0_URL, the launcher — lives in values-kind.yaml; the credentials
+# are NOT committed, they're generated here and kept only in the cluster's Secrets
+# (the script prints them + how to retrieve them at the end).
 #
 # Prerequisites:
-#   * An empty-ish `kind-suite` cluster (fresh is simplest: the profile's fixed dev
-#     DB passwords must match the Postgres volumes, so don't point it at a cluster
-#     seeded with different passwords — delete and recreate instead).
+#   * An empty-ish `kind-suite` cluster. Credentials are generated on first run and
+#     reused from the cluster's Secrets on re-runs, so the DB passwords stay matched
+#     to the Postgres volumes — but don't point this at a cluster already seeded with
+#     DIFFERENT passwords (delete and recreate instead).
 #   * file0 and pdf0 checked out as sibling repos (override with FILE0_DIR/PDF0_DIR);
 #     pdf0 on the branch carrying its file0-client work until it merges.
 #   * docker, kind, kubectl, helm, openssl on PATH.
 #
-# Safe to re-run against a cluster created from this same profile.
+# Safe to re-run: credentials are reused (never rotated) and the rest converges.
 set -euo pipefail
 
 CTX=${CTX:-kind-suite}
@@ -48,7 +50,37 @@ echo ">> building images"
 ( cd "$PDF0_DIR"  && docker build -t pdf0:local  . )
 kind load docker-image file0:local pdf0:local --name "$KIND_CLUSTER"
 
-# --- 2. Install/upgrade the umbrella from the kind profile ----------------------
+# --- 2. Resolve credentials -----------------------------------------------------
+# values-kind.yaml ships no passwords; generate them on first run and reuse them
+# from the cluster's own Secrets afterwards, so re-runs stay stable (the DB passwords
+# must keep matching the already-initialised Postgres volumes). Stored only in the
+# cluster — see the capture instructions printed at the end.
+sec() { kubectl --context "$CTX" get secret "$1" -o jsonpath="{.data.$2}" 2>/dev/null | base64 -d; }
+reuse_or_gen() { # <secret> <key> [default-if-absent]
+  local v; v=$(sec "$1" "$2" || true)
+  echo "${v:-${3:-$(openssl rand -hex 16)}}"
+}
+
+KC_ADMIN=$(reuse_or_gen "$RELEASE-kc" adminPassword)
+KC_DB=$(reuse_or_gen "$RELEASE-kc" dbPassword)
+ID0_SECRET=$(reuse_or_gen "$RELEASE-kc" id0AdminSecret)
+# The seeded admin's sign-in password; mixed-case + digits to satisfy any policy.
+SEED_ADMIN=$(reuse_or_gen "$RELEASE-kc" seedAdminPassword "Dev-$(openssl rand -hex 12)")
+
+creds=(
+  --set "keycloak.adminPassword=$KC_ADMIN"
+  --set "keycloak.dbPassword=$KC_DB"
+  --set "keycloak.id0AdminSecret=$ID0_SECRET"
+  --set "id0.keycloak.adminClientSecret=$ID0_SECRET"
+  --set "seed.adminPassword=$SEED_ADMIN"
+)
+for app in grid0 word0 pdf0 file0; do
+  su=$(reuse_or_gen "$RELEASE-$app" POSTGRES_SUPERUSER_PASSWORD)
+  ap=$(reuse_or_gen "$RELEASE-$app" POSTGRES_APP_PASSWORD)
+  creds+=( --set "$app.postgresql.superuserPassword=$su" --set "$app.postgresql.appPassword=$ap" )
+done
+
+# --- 3. Install/upgrade the umbrella from the kind profile ----------------------
 # If this machine's kind node IP isn't the one baked into the profile, render a copy
 # with the real IP substituted (the profile's URLs are all node-IP:NodePort).
 values_file="$VALUES"
@@ -58,9 +90,9 @@ if [ "$NODE_IP" != "$PROFILE_IP" ]; then
   echo ">> substituted node IP $PROFILE_IP -> $NODE_IP into $values_file"
 fi
 helm --kube-context "$CTX" dependency build "$SUITE_CHART" >/dev/null
-helm --kube-context "$CTX" upgrade --install "$RELEASE" "$SUITE_CHART" -f "$values_file"
+helm --kube-context "$CTX" upgrade --install "$RELEASE" "$SUITE_CHART" -f "$values_file" "${creds[@]}"
 
-# --- 3. Pin stable NodePorts so the shell URLs don't move -----------------------
+# --- 4. Pin stable NodePorts so the shell URLs don't move -----------------------
 # The app/gateway charts don't expose a fixed service.nodePort, so pin them here
 # (Keycloak's is set in the profile via keycloakx.service.httpNodePort).
 pin() { # <service> <port> <nodeport>
@@ -73,7 +105,7 @@ pin "$RELEASE-word0"   8099 "$WORD0_NODEPORT"
 pin "$RELEASE-file0"   8100 "$FILE0_NODEPORT"
 pin "$RELEASE-pdf0"    8099 "$PDF0_NODEPORT"
 
-# --- 4. Entitle the seeded org to every app ------------------------------------
+# --- 5. Entitle the seeded org to every app ------------------------------------
 # The seeder sets entitlements only when it CREATES the org; on a re-run (org already
 # present) converge the attribute directly via kcadm (as the id0-admin service acct).
 SEC=$(kubectl --context "$CTX" get secret "$RELEASE-kc" -o jsonpath='{.data.id0AdminSecret}' | base64 -d)
@@ -99,7 +131,25 @@ Suite is up. Open the shell and sign in:
   pdf0:             http://$NODE_IP:$PDF0_NODEPORT/app/
   Keycloak:         http://$NODE_IP:32080
 
-  Sign in as the seeded org admin (admin@acme.test; password 'LocalDev-admin-1' —
-  local only). The launcher lists grid0, word0, file0 and pdf0. Store documents in
-  file0; run the cross-app render with scripts/smoke-content-plane.sh.
+Sign in as the seeded org admin:
+
+  email:     admin@acme.test
+  password:  $SEED_ADMIN
+
+The launcher lists grid0, word0, file0 and pdf0. Store documents in file0; run the
+cross-app render with scripts/smoke-content-plane.sh.
+
+Capturing the generated credentials (all live in cluster Secrets):
+
+  # shell sign-in password (seeded admin)
+  kubectl --context $CTX get secret $RELEASE-kc -o jsonpath='{.data.seedAdminPassword}' | base64 -d; echo
+  # Keycloak master admin (user: admin) / bundled KC Postgres / id0-admin client secret
+  kubectl --context $CTX get secret $RELEASE-kc -o jsonpath='{.data.adminPassword}'  | base64 -d; echo
+  kubectl --context $CTX get secret $RELEASE-kc -o jsonpath='{.data.dbPassword}'     | base64 -d; echo
+  kubectl --context $CTX get secret $RELEASE-kc -o jsonpath='{.data.id0AdminSecret}' | base64 -d; echo
+  # an app's DB passwords (grid0|word0|pdf0|file0)
+  kubectl --context $CTX get secret $RELEASE-file0 -o jsonpath='{.data.POSTGRES_APP_PASSWORD}' | base64 -d; echo
+
+They persist in the cluster, so re-running this script reuses them (it never rotates
+an existing password).
 EOF
