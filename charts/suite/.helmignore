@@ -1,0 +1,6 @@
+# Patterns to exclude when packaging the chart (helm package).
+.git/
+.gitignore
+# Local-only kind (lofi) profile with throwaway dev credentials — kept in the repo
+# for local bring-up, never shipped in the published chart.
+values-kind.yaml
