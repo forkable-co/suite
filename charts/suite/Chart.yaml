@@ -28,6 +28,14 @@ dependencies:
     version: "0.3.1"
     repository: oci://ghcr.io/forkable-co/charts
     condition: gateway.enabled
+  # file0 — the content plane: the document service grid0/word0/pdf0 read from and
+  # write renditions back to (Open from suite / Save to suite). Enable it and the
+  # apps' FILE0_URL points at its in-cluster Service.
+  - name: file0
+    # 0.1.0: first published chart (suite document service on the content plane).
+    version: "0.1.0"
+    repository: oci://ghcr.io/forkable-co/charts
+    condition: file0.enabled
   - name: grid0
     # 0.20.2: org-membership claim + JWKS-by-URL (no paste). Tracks GridCraft 0.20.
     version: "0.20.2"

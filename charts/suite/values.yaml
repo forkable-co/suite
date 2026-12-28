@@ -112,6 +112,9 @@ gateway:
       - key: pdf0
         name: pdf0
         url: "https://pdf.example.org"
+      - key: file0
+        name: file0
+        url: "https://file.example.org"
     secureCookies: true
   ingress:
     enabled: true
@@ -126,17 +129,39 @@ gateway:
 # the gateway passes it, against the realm's JWKS — fetched from `jwksUrl` (no paste).
 #
 # Content plane (file0): grid0/word0/pdf0 are clients of file0 — the suite document
-# service — over the shared content plane. Point each at file0 with `env.FILE0_URL`
-# below and they surface the shared library (Open from suite) and write edits back
-# (Save to suite); leave it unset and the app runs standalone with no suite library.
-# The default is the in-cluster file0 Service; adjust it to match your file0 Service
-# name (release-prefixed once file0 is folded in as an umbrella dependency). file0
-# itself is deployed separately for now — see scripts/kind-local-content-plane.sh.
+# service, an umbrella dependency (see `file0:` below) — over the shared content
+# plane. `env.FILE0_URL` points each at file0's in-cluster Service, so they surface
+# the shared library (Open from suite) and write edits back (Save to suite); unset it
+# and the app runs standalone with no suite library. The default assumes release name
+# `acme` (the Service is `<release>-file0`); adjust it if you install under another
+# name or disable file0.
+
+# file0 — the content-plane document service (the dependency the apps above point
+# at). Owns documents, renditions, bytes and per-document sharing; validates suite
+# tokens against the realm JWKS like the apps. Disable it to run the suite without a
+# shared library (then unset the apps' FILE0_URL too).
+file0:
+  enabled: true
+  id0:
+    jwksUrl: "http://acme-keycloakx-http/realms/forkable/protocol/openid-connect/certs"
+    issuer: "http://acme-keycloakx-http/realms/forkable"
+    audience: "0-suite"
+  postgresql:
+    superuserPassword: "" # REQUIRED
+    appPassword: ""       # REQUIRED
+  ingress:
+    enabled: true
+    hosts:
+      - host: file.example.org
+        paths:
+          - path: /
+            pathType: Prefix
+
 grid0:
   enabled: true
   # Content-plane document service (see the note above); unset to run standalone.
   env:
-    FILE0_URL: "http://file0:8100"
+    FILE0_URL: "http://acme-file0:8100"
   id0:
     # In-cluster Keycloak certs endpoint (adjust the release name if not `acme`).
     jwksUrl: "http://acme-keycloakx-http/realms/forkable/protocol/openid-connect/certs"
@@ -157,7 +182,7 @@ word0:
   enabled: true
   # Content-plane document service (see the note above); unset to run standalone.
   env:
-    FILE0_URL: "http://file0:8100"
+    FILE0_URL: "http://acme-file0:8100"
   id0:
     jwksUrl: "http://acme-keycloakx-http/realms/forkable/protocol/openid-connect/certs"
     issuer: "http://acme-keycloakx-http/realms/forkable"
@@ -177,7 +202,7 @@ pdf0:
   enabled: true
   # Content-plane document service (see the note above); unset to run standalone.
   env:
-    FILE0_URL: "http://file0:8100"
+    FILE0_URL: "http://acme-file0:8100"
   id0:
     jwksUrl: "http://acme-keycloakx-http/realms/forkable/protocol/openid-connect/certs"
     issuer: "http://acme-keycloakx-http/realms/forkable"
@@ -203,7 +228,7 @@ seed:
   orgName: "Acme Inc"
   orgAlias: "acme"
   # Products the first org is entitled to (should be a subset of the enabled apps).
-  entitlements: ["grid0", "word0", "pdf0"]
+  entitlements: ["grid0", "word0", "pdf0", "file0"]
   adminEmail: "admin@acme.example"
   adminFirstName: "Suite"
   adminLastName: "Admin"
