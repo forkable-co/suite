@@ -1,0 +1,174 @@
+# Local kind (lofi) profile for the whole suite — grid0 + word0 + pdf0 + file0 behind
+# id0 + the gateway, all on one kind node's NodePorts. Bring the suite up with:
+#
+#   helm install acme charts/suite -f charts/suite/values-kind.yaml
+#   # or via scripts/kind-local-content-plane.sh, which also builds file0/pdf0 from
+#   # local source, pins NodePorts, and entitles the seeded org.
+#
+# ⚠️  LOCAL KIND ONLY. The credentials below are fixed throwaway values for a
+#     disposable local cluster — NOT secrets. Never reuse them anywhere real, and
+#     never base a non-local install on this file.
+#
+# Node IP: these URLs assume the `kind-suite` control-plane IP `172.28.0.2` (the
+# usual value on the custom `kind` docker network). If yours differs, override it —
+# `kind-local-content-plane.sh` detects the node IP and substitutes it for you.
+
+# --- Keycloak (identity engine) -------------------------------------------------
+keycloak:
+  adminPassword: "localdev-kc-admin"
+  dbPassword: "localdev-kc-db"
+  id0AdminSecret: "localdev-id0-admin-secret"   # must equal id0.keycloak.adminClientSecret
+
+keycloakx:
+  enabled: true
+  service:
+    type: NodePort
+    httpNodePort: 32080
+  extraEnv: |
+    - name: KC_DB
+      value: postgres
+    - name: KC_DB_URL_HOST
+      value: "{{ .Release.Name }}-kc-postgres"
+    - name: KC_DB_URL_DATABASE
+      value: keycloak
+    - name: KC_DB_USERNAME
+      value: keycloak
+    - name: KC_DB_PASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: "{{ .Release.Name }}-kc"
+          key: dbPassword
+    - name: KC_BOOTSTRAP_ADMIN_USERNAME
+      value: admin
+    - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: "{{ .Release.Name }}-kc"
+          key: adminPassword
+    - name: KC_HOSTNAME
+      value: "http://172.28.0.2:32080"
+    - name: KC_HOSTNAME_STRICT
+      value: "false"
+
+# --- id0 (identity-api over Keycloak) -------------------------------------------
+id0:
+  enabled: true
+  keycloak:
+    url: "http://172.28.0.2:32080"
+    realm: forkable
+    adminClientId: id0-admin
+    adminClientSecret: "localdev-id0-admin-secret"   # must equal keycloak.id0AdminSecret
+    adminRole: suite-admin
+
+# --- gateway (one sign-in + the shell) ------------------------------------------
+gateway:
+  enabled: true
+  service:
+    type: NodePort
+  ingress:
+    enabled: false
+  gateway:
+    oidc:
+      issuer: "http://172.28.0.2:32080/realms/forkable"
+      clientId: suite
+      redirectUrl: "http://172.28.0.2:32090/auth/callback"
+    secureCookies: false
+    apps:
+      - key: grid0
+        name: grid0
+        url: "http://172.28.0.2:32081"
+      - key: word0
+        name: word0
+        url: "http://172.28.0.2:32082"
+      - key: file0
+        name: file0
+        url: "http://172.28.0.2:32083"
+      - key: pdf0
+        name: pdf0
+        url: "http://172.28.0.2:32084"
+
+# --- Shared id0 settings reused by every app (node-IP issuer/JWKS) --------------
+# (Helm values can't self-reference, so each app repeats these three.)
+
+grid0:
+  enabled: true
+  service:
+    type: NodePort
+  ingress:
+    enabled: false
+  env:
+    FILE0_URL: "http://acme-file0:8100"
+  id0:
+    jwksUrl: "http://172.28.0.2:32080/realms/forkable/protocol/openid-connect/certs"
+    issuer: "http://172.28.0.2:32080/realms/forkable"
+    audience: "0-suite"
+  postgresql:
+    superuserPassword: "localdev-grid0-su"
+    appPassword: "localdev-grid0-app"
+
+word0:
+  enabled: true
+  service:
+    type: NodePort
+  ingress:
+    enabled: false
+  env:
+    FILE0_URL: "http://acme-file0:8100"
+  id0:
+    jwksUrl: "http://172.28.0.2:32080/realms/forkable/protocol/openid-connect/certs"
+    issuer: "http://172.28.0.2:32080/realms/forkable"
+    audience: "0-suite"
+  postgresql:
+    superuserPassword: "localdev-word0-su"
+    appPassword: "localdev-word0-app"
+
+pdf0:
+  enabled: true
+  # Built from local source by the script (not published); kind loads it.
+  image:
+    repository: pdf0
+    tag: local
+    pullPolicy: Never
+  service:
+    type: NodePort
+  ingress:
+    enabled: false
+  env:
+    FILE0_URL: "http://acme-file0:8100"
+  id0:
+    jwksUrl: "http://172.28.0.2:32080/realms/forkable/protocol/openid-connect/certs"
+    issuer: "http://172.28.0.2:32080/realms/forkable"
+    audience: "0-suite"
+  postgresql:
+    superuserPassword: "localdev-pdf0-su"
+    appPassword: "localdev-pdf0-app"
+
+file0:
+  enabled: true
+  # Built from local source by the script (not published); kind loads it.
+  image:
+    repository: file0
+    tag: local
+    pullPolicy: Never
+  service:
+    type: NodePort
+  ingress:
+    enabled: false
+  id0:
+    jwksUrl: "http://172.28.0.2:32080/realms/forkable/protocol/openid-connect/certs"
+    issuer: "http://172.28.0.2:32080/realms/forkable"
+    audience: "0-suite"
+  postgresql:
+    superuserPassword: "localdev-file0-su"
+    appPassword: "localdev-file0-app"
+
+# --- Seeder (first org + admin) -------------------------------------------------
+seed:
+  enabled: true
+  orgName: "Acme Inc"
+  orgAlias: "acme"
+  entitlements: ["grid0", "word0", "pdf0", "file0"]
+  adminEmail: "admin@acme.test"
+  adminFirstName: "Suite"
+  adminLastName: "Admin"
+  adminPassword: "LocalDev-admin-1"
