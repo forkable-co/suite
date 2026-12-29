@@ -1,45 +1,216 @@
-/* forkable login theme — layered on top of Keycloak's keycloak.v2 login so the suite
-   sign-in matches the @forkable-co/ui look (tokens: accent #1f6f54, bg #f5f6f4, system
-   font). Additive only (no template overrides), so sign-in keeps working even if a
-   Keycloak version renames a class; at worst a rule simply doesn't apply. Selectors
-   cover both the PatternFly v5 (keycloak.v2) and the legacy class names. */
+/* forkable login theme — layered on top of Keycloak's keycloak.v2 (PatternFly v5) login
+   so the suite sign-in reads like the rest of the suite (@forkable-co/ui): white card on
+   a soft neutral page, system font, bold tight headings, rounded fields and buttons, one
+   brand accent. Additive only (no template overrides) so sign-in keeps working across
+   Keycloak upgrades — at worst a rule stops applying. Selectors target the real
+   keycloak.v2 markup (verified against the rendered login/password pages):
+     #kc-header-wrapper.pf-v5-c-brand   the brand wordmark
+     #kc-page-title                     the "Sign in…" heading
+     .pf-v5-c-form-control              the field wrapper (span around <input>)
+     .pf-v5-c-input-group               field + trailing control (restart / show-password)
+     #kc-attempted-username / #reset-login   the readonly email + "Restart login"
+     #password-show-password            the show/hide-password toggle
+     #kc-login                          the primary submit button
+*/
 
 :root {
   --kc-accent: #1f6f54;
   --kc-accent-hover: #1a5f48;
-  --kc-bg: #f5f6f4;
+  --kc-accent-ring: rgba(31, 111, 84, 0.22);
+  --kc-page-bg: #f4f5f4;
+  --kc-surface: #ffffff;
   --kc-ink: #16211c;
+  --kc-muted: #5c6b64;
+  --kc-line: rgba(22, 33, 28, 0.14);
+  --kc-field-bg: #ffffff;
+  --kc-readonly-bg: #f1f3f1;
+  --kc-radius: 10px;
   --kc-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
+/* ── Page + base ──────────────────────────────────────────────────────────── */
 html, body,
 .login-pf, .login-pf body,
+#keycloak-bg,
 .pf-v5-c-page, .pf-v5-c-login {
-  background: var(--kc-bg) !important;
+  background: var(--kc-page-bg) !important;
   font-family: var(--kc-font) !important;
   color: var(--kc-ink);
 }
 
-/* The sign-in card. */
+/* Centre everything and take control of the layout so the header can't drift. */
+.pf-v5-c-login {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 100vh;
+  padding: 24px !important;
+}
+.pf-v5-c-login__container {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  max-width: 420px !important;
+  margin: 0 !important;
+  gap: 18px !important;
+  grid-template-columns: none !important; /* defuse PatternFly's grid layout */
+}
+
+/* ── Brand wordmark (header) ──────────────────────────────────────────────── */
+#kc-header {
+  width: 100%;
+  text-align: center;
+  padding: 0 !important;
+}
+#kc-header-wrapper.pf-v5-c-brand,
+#kc-header-wrapper {
+  display: inline-block !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-family: var(--kc-font) !important;
+  font-size: 1.5rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1.2 !important;
+  color: var(--kc-ink) !important;
+  opacity: 1 !important;
+  text-indent: 0 !important;
+  white-space: nowrap;
+}
+#kc-header-wrapper.pf-v5-c-brand::after {
+  content: ".";
+  color: var(--kc-accent);
+}
+
+/* ── Card ─────────────────────────────────────────────────────────────────── */
 .card-pf,
 .login-pf-page .card-pf,
 .pf-v5-c-login__main {
-  border: 1px solid rgba(22, 33, 28, 0.08) !important;
-  border-radius: 14px !important;
-  box-shadow: 0 1px 3px rgba(22, 33, 28, 0.08), 0 8px 24px rgba(22, 33, 28, 0.06) !important;
-  background: #ffffff !important;
+  border: 1px solid var(--kc-line) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 1px 3px rgba(22, 33, 28, 0.07), 0 10px 30px rgba(22, 33, 28, 0.07) !important;
+  background: var(--kc-surface) !important;
+  overflow: hidden;
+}
+.pf-v5-c-login__main-header,
+.pf-v5-c-login__main-body {
+  padding-left: 2rem !important;
+  padding-right: 2rem !important;
+}
+.pf-v5-c-login__main-header { padding-top: 2rem !important; }
+.pf-v5-c-login__main-body { padding-bottom: 2rem !important; }
+
+/* ── Title ────────────────────────────────────────────────────────────────── */
+#kc-page-title {
+  font-family: var(--kc-font) !important;
+  font-size: 1.55rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.03em !important;
+  line-height: 1.2 !important;
+  color: var(--kc-ink) !important;
+  margin: 0 0 0.35rem !important;
 }
 
-/* Primary action (Sign in). */
+/* ── Labels ───────────────────────────────────────────────────────────────── */
+.pf-v5-c-form__label-text,
+.pf-v5-c-form__label {
+  font-size: 0.82rem !important;
+  font-weight: 600 !important;
+  color: var(--kc-muted) !important;
+  letter-spacing: 0 !important;
+}
+.pf-v5-c-form__group { margin-top: 1.05rem !important; }
+
+/* ── Fields ───────────────────────────────────────────────────────────────── */
+/* In keycloak.v2 the <input> is wrapped in a span.pf-v5-c-form-control; style the
+   wrapper as the field box and let the input sit transparent inside it. */
+.pf-v5-c-form-control {
+  border: 1px solid var(--kc-line) !important;
+  border-radius: var(--kc-radius) !important;
+  background: var(--kc-field-bg) !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+.pf-v5-c-form-control > input,
+.pf-v5-c-form-control input {
+  border: 0 !important;
+  background: transparent !important;
+  width: 100% !important;
+  padding: 0.62rem 0.75rem !important;
+  font-size: 0.95rem !important;
+  color: var(--kc-ink) !important;
+  outline: none !important;
+}
+.pf-v5-c-form-control:focus-within {
+  border-color: var(--kc-accent) !important;
+  box-shadow: 0 0 0 3px var(--kc-accent-ring) !important;
+}
+/* Readonly attempted-username reads as a settled chip, not an active field. */
+.pf-v5-c-form-control.pf-m-readonly {
+  background: var(--kc-readonly-bg) !important;
+  border-color: transparent !important;
+}
+.pf-v5-c-form-control.pf-m-readonly:focus-within {
+  box-shadow: none !important;
+  border-color: transparent !important;
+}
+.pf-v5-c-form-control.pf-m-readonly input { color: var(--kc-muted) !important; }
+
+/* ── Input-group trailing controls (Restart login, Show password) ─────────── */
+.pf-v5-c-input-group {
+  display: flex !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  background: transparent !important;
+}
+.pf-v5-c-input-group__item.pf-m-fill { flex: 1 1 auto; min-width: 0; }
+
+/* Make both trailing control buttons quiet, square-ish icon buttons that match the
+   field height, borderless until hovered. */
+#reset-login,
+#password-show-password,
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--kc-radius) !important;
+  color: var(--kc-muted) !important;
+  padding: 0 0.6rem !important;
+  font-size: 0.8rem !important;
+  font-weight: 600 !important;
+  cursor: pointer;
+  transition: color 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+}
+#reset-login:hover,
+#password-show-password:hover,
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control:hover {
+  color: var(--kc-accent) !important;
+  background: rgba(31, 111, 84, 0.07) !important;
+  border-color: var(--kc-line) !important;
+}
+/* Show/hide password is icon-only — keep it compact and square. */
+#password-show-password { padding: 0 0.55rem !important; }
+
+/* ── Primary action (Sign in) ─────────────────────────────────────────────── */
 #kc-login,
 input[type="submit"],
 .pf-v5-c-button.pf-m-primary {
   background: var(--kc-accent) !important;
-  border-color: var(--kc-accent) !important;
+  border: 1px solid var(--kc-accent) !important;
   color: #ffffff !important;
-  border-radius: 10px !important;
-  font-weight: 600;
+  border-radius: var(--kc-radius) !important;
+  font-weight: 700 !important;
+  font-size: 0.95rem !important;
+  padding: 0.66rem 1rem !important;
+  box-shadow: none !important;
+  transition: background 0.12s ease, border-color 0.12s ease;
 }
+#kc-login { margin-top: 1.4rem !important; }
 #kc-login:hover,
 input[type="submit"]:hover,
 .pf-v5-c-button.pf-m-primary:hover {
@@ -47,15 +218,30 @@ input[type="submit"]:hover,
   border-color: var(--kc-accent-hover) !important;
 }
 
-/* Links + focus ring in the brand accent. */
+/* ── Links, focus, footer ─────────────────────────────────────────────────── */
 a,
 .pf-v5-c-login__main-footer-links a,
+.pf-v5-c-login__main-footer a,
 #kc-registration a,
-#kc-info a {
+#kc-info a,
+#kc-form-options a {
   color: var(--kc-accent) !important;
+  font-weight: 600;
 }
+a:hover { color: var(--kc-accent-hover) !important; }
 .pf-v5-c-form-control:focus,
-input:focus {
+input:focus,
+.pf-v5-c-button:focus-visible {
+  outline: none !important;
   border-color: var(--kc-accent) !important;
-  box-shadow: 0 0 0 3px rgba(31, 111, 84, 0.28) !important;
+  box-shadow: 0 0 0 3px var(--kc-accent-ring) !important;
 }
+.pf-v5-c-login__main-footer { padding: 0 2rem 1.75rem !important; }
+
+/* ── Error / alert states ─────────────────────────────────────────────────── */
+.pf-v5-c-alert.pf-m-danger,
+#input-error,
+.pf-v5-c-form-control.pf-m-error {
+  color: #b42318;
+}
+.pf-v5-c-form-control.pf-m-error { border-color: #d6453a !important; }
