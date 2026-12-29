@@ -33,8 +33,9 @@ dependencies:
   # write renditions back to (Open from suite / Save to suite). Enable it and the
   # apps' FILE0_URL points at its in-cluster Service.
   - name: file0
-    # 0.1.0: first published chart (suite document service on the content plane).
-    version: "0.1.0"
+    # 0.2.0: open a library document in its suite app (not a download) + the
+    # suite-consistent greeting/start screen on the hub and library views.
+    version: "0.2.0"
     repository: oci://ghcr.io/forkable-co/charts
     condition: file0.enabled
   - name: grid0
@@ -48,7 +49,9 @@ dependencies:
     repository: oci://ghcr.io/forkable-co/charts
     condition: word0.enabled
   - name: pdf0
-    # 0.23.0: org-membership claim + JWKS-by-URL. Tracks PdfCraft 0.23.
-    version: "0.23.0"
+    # 0.23.1: pdf0 as a file0 client over the shared content plane (doc.render,
+    # suite library, view/deep-link a file0 PDF) + configurable blob backend +
+    # shared Backstage. Tracks PdfCraft 0.23.
+    version: "0.23.1"
     repository: oci://ghcr.io/forkable-co/charts
     condition: pdf0.enabled

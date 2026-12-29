@@ -148,7 +148,9 @@ word0:
 
 pdf0:
   enabled: true
-  # Built from local source by the script (not published); kind loads it.
+  # Built from local source by the script for fast iteration (kind loads it). The
+  # published image is current (pdf0 0.23.1 carries the file0-client); this override
+  # just keeps the local dev loop — drop it to run the published image on kind.
   image:
     repository: pdf0
     tag: local
@@ -169,7 +171,9 @@ pdf0:
 
 file0:
   enabled: true
-  # Built from local source by the script (not published); kind loads it.
+  # Built from local source by the script for fast iteration (kind loads it). The
+  # published image is current (file0 0.2.0); this override just keeps the local
+  # dev loop — drop it to run the published image on kind.
   image:
     repository: file0
     tag: local
