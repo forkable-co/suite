@@ -66,6 +66,12 @@ id0:
 # --- gateway (one sign-in + the shell) ------------------------------------------
 gateway:
   enabled: true
+  # Built from local source by the script (its shell/app-switcher work is ahead of
+  # the published image); kind loads it.
+  image:
+    repository: gateway
+    tag: local
+    pullPolicy: Never
   service:
     type: NodePort
   ingress:
@@ -95,6 +101,12 @@ gateway:
 
 grid0:
   enabled: true
+  # Built from local source by the script (its content-plane code is ahead of the
+  # published image); kind loads it.
+  image:
+    repository: grid0
+    tag: local
+    pullPolicy: Never
   service:
     type: NodePort
   ingress:
@@ -111,6 +123,12 @@ grid0:
 
 word0:
   enabled: true
+  # Built from local source by the script (its content-plane code is ahead of the
+  # published image); kind loads it.
+  image:
+    repository: word0
+    tag: local
+    pullPolicy: Never
   service:
     type: NodePort
   ingress:
