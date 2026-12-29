@@ -1,6 +1,7 @@
 {
   "realm": "forkable",
   "enabled": true,
+  "loginTheme": "forkable",
   "organizationsEnabled": true,
   "loginWithEmailAllowed": true,
   "registrationEmailAsUsername": true,

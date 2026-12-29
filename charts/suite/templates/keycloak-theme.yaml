@@ -1,0 +1,17 @@
+{{- if .Values.keycloakx.enabled }}
+# The "forkable" Keycloak login theme, mounted into the Keycloak container at
+# /opt/keycloak/themes/forkable/login (see keycloakx.extraVolumes in values.yaml).
+# The realm's loginTheme is set to "forkable" so sign-in uses it.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-kc-theme
+  labels:
+    app.kubernetes.io/name: keycloak-theme
+    app.kubernetes.io/instance: {{ .Release.Name }}
+data:
+  theme.properties: |
+{{ .Files.Get "files/kc-theme/theme.properties" | indent 4 }}
+  login.css: |
+{{ .Files.Get "files/kc-theme/login.css" | indent 4 }}
+{{- end }}

@@ -69,9 +69,21 @@ keycloakx:
     - name: realm-import
       secret:
         secretName: "{{ .Release.Name }}-kc-realm"
+    - name: kc-theme
+      configMap:
+        name: "{{ .Release.Name }}-kc-theme"
+        items:
+          - key: theme.properties
+            path: theme.properties
+          - key: login.css
+            path: resources/css/login.css
   extraVolumeMounts: |
     - name: realm-import
       mountPath: /opt/keycloak/data/import
+      readOnly: true
+    # The "forkable" login theme (ConfigMap above) → /opt/keycloak/themes/forkable/login.
+    - name: kc-theme
+      mountPath: /opt/keycloak/themes/forkable/login
       readOnly: true
   # keycloakx's own DB-password secret machinery is unused (we pass KC_DB_PASSWORD
   # via extraEnv above); leave database.* empty.
