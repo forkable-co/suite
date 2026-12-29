@@ -115,11 +115,33 @@ into file0**; the bytes never round-tripped a browser.
   rendition back on Save — editing the file0 document in place end-to-end (live
   sessions bound to the file0 doc) is a later step.
 
+## Pre-release prod-fidelity check
+
+The dev loop runs locally-built `:local` images, so it never exercises the images we
+actually ship. To check that the **published** images stand up as a suite before a
+release, apply `charts/suite/values-kind-published.yaml` as a second layer — it flips
+every app back to the image published at the version pinned in `Chart.yaml`:
+
+```
+helm upgrade acme charts/suite \
+  -f charts/suite/values-kind.yaml \
+  -f charts/suite/values-kind-published.yaml --force-conflicts
+```
+
+(Supply the same credential `--set`s the script uses, or run it after the script so
+the cluster Secrets already exist.) Caveat: a published image can only run against a
+DB schema it knows. If local source has added migrations since a release, that app's
+published image will crash with `migration N was previously applied but is missing`
+against a dev DB already upgraded by `:local` — so a clean check wants **fresh app
+databases** (a fresh cluster, or reset volumes), not a long-lived dev cluster. Roll
+back by re-applying with `-f values-kind.yaml` alone.
+
 ## Notes
 
 - file0, pdf0, word0, grid0 and the gateway are built locally and loaded into kind
   (`image.pullPolicy: Never`); only id0 pulls its published image from ghcr. Drop an
-  app's `image` override in `values-kind.yaml` to use its published image instead.
+  app's `image` override in `values-kind.yaml` (or use `values-kind-published.yaml`
+  above) to use its published image instead.
 - NodePorts 32081 (grid0) / 32082 (word0) / 32083 (file0) / 32084 (pdf0) / 32090
   (gateway) / 32080 (Keycloak, set in the profile via `keycloakx.service.httpNodePort`).
 - Entitlements come from `seed.entitlements` on a fresh install; the script also

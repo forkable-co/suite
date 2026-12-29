@@ -1,0 +1,52 @@
+# Prod-fidelity overlay for kind — a pre-release check that the PUBLISHED images
+# (not the locally-built `:local` ones in values-kind.yaml) stand up as a suite.
+#
+# The normal dev loop builds each app from local source and loads it into the kind
+# node (values-kind.yaml pins `tag: local`, `pullPolicy: Never`). That's fast, but it
+# never exercises the images we actually ship to ghcr — a "works on my source, broken
+# in the release" gap can hide. Apply this overlay AFTER values-kind.yaml to flip
+# every app back to the image published at the version pinned in Chart.yaml, so kind
+# runs exactly what production would:
+#
+#   helm upgrade acme charts/suite \
+#     -f charts/suite/values-kind.yaml \
+#     -f charts/suite/values-kind-published.yaml
+#
+# `pullPolicy: IfNotPresent` lets kind pull each tag from ghcr. Credentials still come
+# from values-kind.yaml / kind-local-content-plane.sh, and Keycloak already runs its
+# published kc-theme image in both profiles (values.yaml pins keycloakx.image).
+#
+# Keep the tags here equal to the matching dependency versions in Chart.yaml — the
+# release workflow tags image and chart together, so chart version == image tag.
+#
+# ⚠️  LOCAL KIND ONLY, like values-kind.yaml — do not base a non-local install on it.
+
+gateway:
+  image:
+    repository: ghcr.io/forkable-co/gateway
+    tag: "0.4.0"
+    pullPolicy: IfNotPresent
+
+grid0:
+  image:
+    repository: ghcr.io/forkable-co/grid0
+    tag: "0.20.2"
+    pullPolicy: IfNotPresent
+
+word0:
+  image:
+    repository: ghcr.io/forkable-co/word0
+    tag: "0.22.1"
+    pullPolicy: IfNotPresent
+
+pdf0:
+  image:
+    repository: ghcr.io/forkable-co/pdf0
+    tag: "0.23.1"
+    pullPolicy: IfNotPresent
+
+file0:
+  image:
+    repository: ghcr.io/forkable-co/file0
+    tag: "0.2.0"
+    pullPolicy: IfNotPresent
