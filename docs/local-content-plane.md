@@ -23,7 +23,8 @@ password/secret is left empty and supplied at install time (see below).
 
 Because the passwords are empty, `helm install -f values-kind.yaml` on its own fails
 the chart's "required" checks. Use the script, which generates them (and also builds
-file0/pdf0 from local source — they aren't published as runnable images yet):
+file0, pdf0, word0, grid0 and the gateway from local source — their content-plane work
+is ahead of the last published images):
 
 ```sh
 ./scripts/kind-local-content-plane.sh
@@ -48,7 +49,8 @@ If you'd rather drive Helm directly, pass each secret yourself, e.g.
 ./scripts/kind-local-content-plane.sh
 ```
 
-It builds file0 + pdf0 from local source, loads them into kind, generates/reuses the
+It builds file0, pdf0, word0, grid0 and the gateway from local source, loads them into
+kind, generates/reuses the
 dev credentials, installs/upgrades the umbrella from `values-kind.yaml` (substituting
 your node IP if needed), pins the apps' NodePorts (their charts don't expose a fixed
 `service.nodePort`), and entitles the seeded org. URLs (on the kind node IP, e.g.
@@ -115,8 +117,9 @@ into file0**; the bytes never round-tripped a browser.
 
 ## Notes
 
-- file0 + pdf0 images are built locally and loaded into kind (`image.pullPolicy:
-  Never`); word0/grid0/gateway/id0 pull their published charts' images from ghcr.
+- file0, pdf0, word0, grid0 and the gateway are built locally and loaded into kind
+  (`image.pullPolicy: Never`); only id0 pulls its published image from ghcr. Drop an
+  app's `image` override in `values-kind.yaml` to use its published image instead.
 - NodePorts 32081 (grid0) / 32082 (word0) / 32083 (file0) / 32084 (pdf0) / 32090
   (gateway) / 32080 (Keycloak, set in the profile via `keycloakx.service.httpNodePort`).
 - Entitlements come from `seed.entitlements` on a fresh install; the script also

@@ -29,6 +29,9 @@ KIND_CLUSTER=${KIND_CLUSTER:-suite}
 RELEASE=${RELEASE:-acme}
 FILE0_DIR=${FILE0_DIR:-"$(cd "$(dirname "$0")/../../file0" && pwd)"}
 PDF0_DIR=${PDF0_DIR:-"$(cd "$(dirname "$0")/../../pdf0" && pwd)"}
+WORD0_DIR=${WORD0_DIR:-"$(cd "$(dirname "$0")/../../word0" && pwd)"}
+GRID0_DIR=${GRID0_DIR:-"$(cd "$(dirname "$0")/../../grid0" && pwd)"}
+GATEWAY_DIR=${GATEWAY_DIR:-"$(cd "$(dirname "$0")/../../gateway" && pwd)"}
 SUITE_CHART=${SUITE_CHART:-"$(cd "$(dirname "$0")/../charts/suite" && pwd)"}
 VALUES=${VALUES:-"$SUITE_CHART/values-kind.yaml"}
 # The node IP the committed profile assumes; detected below and substituted if it
@@ -44,11 +47,19 @@ NODE_IP=$(kubectl --context "$CTX" get nodes \
   -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
 echo ">> node IP $NODE_IP"
 
-# --- 1. Build file0 + pdf0 from local source and load them into kind ------------
-echo ">> building images"
-( cd "$FILE0_DIR" && docker build -t file0:local . )
-( cd "$PDF0_DIR"  && docker build -t pdf0:local  . )
-kind load docker-image file0:local pdf0:local --name "$KIND_CLUSTER"
+# --- 1. Build the apps from local source and load them into kind ----------------
+# All four app images are built locally: their content-plane work (file0 client,
+# edit-in-place, cross-app deep-links) is merged on each app's main but ahead of the
+# last published chart/image, so the ghcr images would be stale. Override the source
+# dirs with *_DIR, or drop an app from values-kind.yaml's image overrides to use its
+# published image instead.
+echo ">> building images (file0, pdf0, word0, grid0, gateway)"
+( cd "$FILE0_DIR"   && docker build -t file0:local   . )
+( cd "$PDF0_DIR"    && docker build -t pdf0:local    . )
+( cd "$WORD0_DIR"   && docker build -t word0:local   . )
+( cd "$GRID0_DIR"   && docker build -t grid0:local   . )
+( cd "$GATEWAY_DIR" && docker build -t gateway:local . )
+kind load docker-image file0:local pdf0:local word0:local grid0:local gateway:local --name "$KIND_CLUSTER"
 
 # --- 2. Resolve credentials -----------------------------------------------------
 # values-kind.yaml ships no passwords; generate them on first run and reuse them
