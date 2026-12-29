@@ -26,13 +26,20 @@ keycloak:
     size: 8Gi
     storageClassName: ""
 
-# keycloakx subchart values (passed through). We set the image tag, the start args
+# keycloakx subchart values (passed through). We set the image, the start args
 # (Organizations + realm import), the DB + admin bootstrap via extraEnv (tpl'd so it
 # can reference the release name), and mount the imported realm from a Secret.
+#
+# The image is forkable's own Keycloak build (ghcr.io/forkable-co/kc-theme): upstream
+# Keycloak 26.8.4 with the "forkable" login theme (a Keycloakify/React theme using the
+# suite kit) baked into /opt/keycloak/providers/. The realm's loginTheme is "forkable",
+# so sign-in uses it. See github.com/forkable-co/kc-theme. To run stock Keycloak
+# instead, set image.repository to quay.io/keycloak/keycloak.
 keycloakx:
   enabled: true
   image:
-    tag: "26.8.4"
+    repository: ghcr.io/forkable-co/kc-theme
+    tag: "0.1.0"
   http:
     relativePath: "/"
   command: ["/opt/keycloak/bin/kc.sh"]
@@ -65,25 +72,15 @@ keycloakx:
         secretKeyRef:
           name: "{{ .Release.Name }}-kc"
           key: adminPassword
+  # The "forkable" login theme is baked into the image (providers/), not mounted —
+  # so the only extra volume here is the imported realm.
   extraVolumes: |
     - name: realm-import
       secret:
         secretName: "{{ .Release.Name }}-kc-realm"
-    - name: kc-theme
-      configMap:
-        name: "{{ .Release.Name }}-kc-theme"
-        items:
-          - key: theme.properties
-            path: theme.properties
-          - key: login.css
-            path: resources/css/login.css
   extraVolumeMounts: |
     - name: realm-import
       mountPath: /opt/keycloak/data/import
-      readOnly: true
-    # The "forkable" login theme (ConfigMap above) → /opt/keycloak/themes/forkable/login.
-    - name: kc-theme
-      mountPath: /opt/keycloak/themes/forkable/login
       readOnly: true
   # keycloakx's own DB-password secret machinery is unused (we pass KC_DB_PASSWORD
   # via extraEnv above); leave database.* empty.
