@@ -35,6 +35,13 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
+          # kcadm writes its session config under $HOME/.keycloak; the root
+          # filesystem is read-only, so give that one path a writable emptyDir —
+          # without it `kcadm config credentials` fails ("Failed to create config
+          # file") and seeding never completes.
+          volumeMounts:
+            - name: kcadm-home
+              mountPath: /opt/keycloak/.keycloak
           env:
             - name: KC_URL
               value: "http://{{ .Release.Name }}-keycloakx-http"
@@ -101,4 +108,7 @@ spec:
               "$KCADM" create "organizations/$ORGID/members" -r "$REALM" -b "\"$UID_\"" 2>/dev/null \
                 && echo "added $ADMIN_EMAIL to org" || echo "$ADMIN_EMAIL already a member"
               echo "bootstrap complete: $ADMIN_EMAIL is $ADMIN_ROLE in '$ORG_NAME'"
+      volumes:
+        - name: kcadm-home
+          emptyDir: {}
 {{- end }}
