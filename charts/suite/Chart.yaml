@@ -24,8 +24,9 @@ dependencies:
     repository: oci://ghcr.io/forkable-co/charts
     condition: id0.enabled
   - name: gateway
-    # 0.3.1: return to the original page (e.g. /admin) after sign-in.
-    version: "0.3.1"
+    # 0.4.0: configurable shell brand (GATEWAY_BRAND / gateway.brand), per-app
+    # app-switcher tile accents, cross-app deep-links, remember-last-app.
+    version: "0.4.0"
     repository: oci://ghcr.io/forkable-co/charts
     condition: gateway.enabled
   # file0 — the content plane: the document service grid0/word0/pdf0 read from and

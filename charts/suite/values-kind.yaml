@@ -77,6 +77,9 @@ gateway:
   ingress:
     enabled: false
   gateway:
+    # Demo white-label for the kind cluster (release "acme" = tenant Acme), so the
+    # shell headline shows the per-deployment brand rather than the default "Forkable".
+    brand: ACME
     oidc:
       issuer: "http://172.28.0.2:32080/realms/forkable"
       clientId: suite

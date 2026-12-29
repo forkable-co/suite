@@ -110,6 +110,9 @@ id0:
 gateway:
   enabled: true
   gateway:
+    # The brand/headline shown in the shell above each app, on the sign-in and admin
+    # pages. Change it to white-label the suite for your tenant (it is per-deployment).
+    brand: Forkable
     oidc:
       issuer: "https://id.example.org/realms/forkable"
       clientId: suite
