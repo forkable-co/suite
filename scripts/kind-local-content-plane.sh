@@ -90,7 +90,9 @@ if [ "$NODE_IP" != "$PROFILE_IP" ]; then
   echo ">> substituted node IP $PROFILE_IP -> $NODE_IP into $values_file"
 fi
 helm --kube-context "$CTX" dependency build "$SUITE_CHART" >/dev/null
-helm --kube-context "$CTX" upgrade --install "$RELEASE" "$SUITE_CHART" -f "$values_file" "${creds[@]}"
+# --timeout 10m: on a fresh cluster Keycloak cold-starts (realm import) while the apps
+# crash-loop until it's ready, so the post-install seed hook can take several minutes.
+helm --kube-context "$CTX" upgrade --install "$RELEASE" "$SUITE_CHART" -f "$values_file" "${creds[@]}" --timeout 10m
 
 # --- 4. Pin stable NodePorts so the shell URLs don't move -----------------------
 # The app/gateway charts don't expose a fixed service.nodePort, so pin them here
