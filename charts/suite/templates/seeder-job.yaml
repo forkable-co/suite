@@ -73,6 +73,12 @@ spec:
                 secretKeyRef:
                   name: {{ .Release.Name }}-kc
                   key: seedAdminPassword
+          volumeMounts:
+            # kcadm writes its session config to ~/.keycloak/kcadm.config; its launcher
+            # pins user.home=/opt/keycloak regardless of $HOME, and the root FS is
+            # read-only — so mount a writable emptyDir at exactly that path.
+            - name: kcadm-home
+              mountPath: /opt/keycloak/.keycloak
           command: ["/usr/bin/env", "bash", "-c"]
           args:
             - |
