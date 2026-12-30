@@ -35,13 +35,22 @@ If you'd rather drive Helm directly, pass each secret yourself, e.g.
 
 ## Prerequisites
 
-- A fresh-ish `kind-suite` cluster. Credentials are generated on first run and reused
-  from the cluster's Secrets afterwards, so the DB passwords stay matched to the
-  Postgres volumes — but don't point it at a cluster already seeded with *different*
-  passwords (delete and recreate instead).
-- `file0` and `pdf0` checked out as sibling repos (override paths with `FILE0_DIR` /
-  `PDF0_DIR`); pdf0 on the branch carrying its file0-client work until it merges.
 - `docker`, `kind`, `kubectl`, `helm`, `openssl` on `PATH`.
+- **A `kind` cluster named `suite`** (context `kind-suite`):
+
+  ```sh
+  kind create cluster --name suite
+  ```
+
+  Credentials are generated on first run and reused from the cluster's Secrets
+  afterwards, so the DB passwords stay matched to the Postgres volumes — so re-runs are
+  safe, but don't point the script at a cluster already seeded with *different* passwords
+  (delete and recreate instead). The script detects the cluster's node IP and substitutes
+  it for the profile's default (`172.28.0.2`).
+- **The app repos checked out as sibling folders** next to `suite/` — `file0`, `pdf0`,
+  `word0`, `grid0`, `gateway` (the script builds each `:local` from source; override any
+  path with `FILE0_DIR` / `PDF0_DIR` / `WORD0_DIR` / `GRID0_DIR` / `GATEWAY_DIR`). All are
+  on `main`.
 
 ## Bring it up
 

@@ -25,6 +25,44 @@ This repository (`suite`) is the **umbrella Helm chart** that composes them into
 the apps you want with a flag, `helm install`, and the identity, the shell and the shared document store come
 wired together. *"care0 + word0 only"* is just which flags you set.
 
+## Who it's for
+
+One deployment, several shapes — because tenancy is **Keycloak Organizations** (one realm, many orgs, each
+fenced to the database by row-level security) and every org carries its own **product entitlements**:
+
+- **A single organization** — an NGO or team self-hosting for itself. One org, your users, your server;
+  optionally federate your existing identity provider (Entra, Okta, Google) so people keep their logins.
+- **A network of organizations** — a parent charity with its chapters, or a coalition of NGOs. Many orgs in
+  one realm, isolated from each other, under one admin surface.
+- **An MSP / hosting provider** — run the suite once and onboard customers as organizations. Each is isolated,
+  brings its **own brokered IdP**, and gets exactly the apps you sell it (word0 for one, the whole suite for
+  another) via per-org entitlements; a central MSP-admin role spans them all.
+- **Forkable-hosted (SaaS-style)** — the same topology with a provider super-admin. A customer that demands
+  hard isolation can get its own realm/database instead of a shared org — opt-in, same identity-api.
+
+In every case: multi-tenant to the database, one sign-in, and only the apps you entitle — self-hostable end to
+end. See [identity architecture](https://github.com/forkable-co/0-contrib/blob/main/docs/identity-architecture.md)
+for the org/federation model.
+
+## Try it
+
+**Kick the tyres on a local [kind](https://kind.sigs.k8s.io) cluster** — the whole suite behind one sign-in,
+from one command:
+
+```sh
+git clone https://github.com/forkable-co/suite && cd suite
+./scripts/kind-local-content-plane.sh     # builds the apps, seeds an org, prints the URL + admin login
+```
+
+You'll need `docker`, `kind`, `kubectl`, `helm` and `openssl` on your `PATH`, and the app repos checked out
+as sibling folders (the script builds the content-plane apps from source). It generates the dev credentials,
+installs the umbrella, entitles a seeded org, and prints how to sign in.
+
+➡️ **Full step-by-step — prerequisites, the one command, signing in, and troubleshooting:
+[docs/local-content-plane.md](docs/local-content-plane.md).**
+
+Standing up a real cluster instead? Jump to **[Deploy](#deploy)** below.
+
 ## The apps
 
 | App | What it is |
