@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" role="img" aria-label="Architecture: the gateway shell fronts the apps with one Keycloak sign-in; word0, grid0 and pdf0 read and write documents in file0, the shared content plane; type0's support widget rides in every app.">
+  <defs>
+    <linearGradient id="abg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0c1120"/><stop offset="1" stop-color="#0a0e1a"/>
+    </linearGradient>
+    <linearGradient id="plane" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#4f46e5"/><stop offset="1" stop-color="#6d64f0"/>
+    </linearGradient>
+    <marker id="arr" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto">
+      <path d="M0 0 L6 3 L0 6 Z" fill="#6b76a3"/>
+    </marker>
+    <style>
+      .t{font-family:'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif;fill:#e7ebfb}
+      .lbl{font-family:'Segoe UI',system-ui,sans-serif;fill:#aab3d0}
+      .mut{font-family:'Segoe UI',system-ui,sans-serif;fill:#7a85ab}
+      .flow{stroke:#44507e;stroke-width:1.6;fill:none}
+    </style>
+  </defs>
+
+  <rect width="1200" height="560" rx="20" fill="url(#abg)" stroke="#232c4d" stroke-width="1.5"/>
+  <text class="mut" x="36" y="44" font-size="15" letter-spacing="1.5" font-weight="600">HOW IT FITS TOGETHER</text>
+
+  <!-- browser -->
+  <g>
+    <rect x="516" y="66" width="168" height="40" rx="20" fill="#161d38" stroke="#39436e"/>
+    <text class="t" x="600" y="91" font-size="16" text-anchor="middle" font-weight="600">your browser</text>
+  </g>
+  <path class="flow" d="M600 106 L600 140" marker-end="url(#arr)"/>
+  <text class="mut" x="612" y="128" font-size="12">one sign-in</text>
+
+  <!-- gateway bar -->
+  <g>
+    <rect x="150" y="146" width="900" height="64" rx="14" fill="#141b33" stroke="#3a4470"/>
+    <rect x="150" y="146" width="6" height="64" rx="3" fill="#8891b4"/>
+    <text class="t" x="176" y="178" font-size="19" font-weight="700">gateway</text>
+    <text class="lbl" x="176" y="198" font-size="13.5">one sign-in (OIDC / PKCE to Keycloak) · the branded shell · loads each app via /enter?token=…</text>
+  </g>
+
+  <!-- identity column (right) -->
+  <g>
+    <rect x="978" y="248" width="196" height="54" rx="12" fill="#12182e" stroke="#343d66"/>
+    <text class="t" x="996" y="272" font-size="15" font-weight="600">Keycloak</text>
+    <text class="mut" x="996" y="291" font-size="12">identity engine · users · orgs</text>
+    <rect x="978" y="314" width="196" height="54" rx="12" fill="#12182e" stroke="#343d66"/>
+    <text class="t" x="996" y="338" font-size="15" font-weight="600">id0</text>
+    <text class="mut" x="996" y="357" font-size="12">identity-api · entitlements</text>
+    <path class="flow" d="M978 300 C 900 300, 900 190, 1050 182" marker-end="url(#arr)"/>
+    <text class="mut" x="870" y="250" font-size="12" text-anchor="end">token: org + entitlements</text>
+  </g>
+
+  <!-- apps row -->
+  <g font-size="16" font-weight="700" text-anchor="middle">
+    <g><rect x="150" y="250" width="150" height="52" rx="12" fill="#2563eb"/><text class="t" x="225" y="282">word0</text></g>
+    <g><rect x="312" y="250" width="150" height="52" rx="12" fill="#16a34a"/><text class="t" x="387" y="282">grid0</text></g>
+    <g><rect x="474" y="250" width="150" height="52" rx="12" fill="#dc2626"/><text class="t" x="549" y="282">pdf0</text></g>
+    <g><rect x="636" y="250" width="150" height="52" rx="12" fill="#b45309"/><text class="t" x="711" y="282">plan0</text></g>
+    <g><rect x="798" y="250" width="150" height="52" rx="12" fill="#0f766e"/><text class="t" x="873" y="282">type0</text></g>
+  </g>
+  <!-- gateway -> apps -->
+  <path class="flow" d="M600 210 L600 230" marker-end="url(#arr)"/>
+
+  <!-- content plane bar -->
+  <g>
+    <rect x="150" y="430" width="636" height="70" rx="14" fill="url(#plane)"/>
+    <text class="t" x="176" y="464" font-size="19" font-weight="800" fill="#fff">file0 — the content plane</text>
+    <text x="176" y="486" font-size="13.5" fill="#e7e9ff">one document store · renditions · version history · single-editor edit-lock</text>
+  </g>
+  <!-- editors read/write file0 -->
+  <path class="flow" stroke="#5560a0" d="M225 302 L225 426" marker-end="url(#arr)"/>
+  <path class="flow" stroke="#5560a0" d="M387 302 L387 426" marker-end="url(#arr)"/>
+  <path class="flow" stroke="#5560a0" d="M549 302 L549 426" marker-end="url(#arr)"/>
+  <text class="mut" x="600" y="360" font-size="12" text-anchor="middle">documents live in file0 — opened &amp; edited in place</text>
+
+  <!-- type0 widget note -->
+  <g>
+    <rect x="818" y="430" width="356" height="70" rx="14" fill="#0e1830" stroke="#15564f"/>
+    <circle cx="846" cy="456" r="6" fill="#19c3b2"><animate attributeName="opacity" values="1;0.3;1" dur="2s" repeatCount="indefinite"/></circle>
+    <text class="t" x="862" y="461" font-size="15" font-weight="700" fill="#5eead4">type0 support widget</text>
+    <text class="mut" x="818" y="486" font-size="12.5"><tspan x="840">rides in every app — help &amp; real-time monitoring</tspan></text>
+  </g>
+</svg>
