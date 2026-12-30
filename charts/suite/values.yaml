@@ -110,6 +110,12 @@ gateway:
     # The brand/headline shown in the shell above each app, on the sign-in and admin
     # pages. Change it to white-label the suite for your tenant (it is per-deployment).
     brand: Forkable
+    # Admin plane (assumes release name `acme` — adjust the host prefix otherwise).
+    # id0Url turns on /admin (org/entitlement management); updaterUrl adds the
+    # Updates area at /admin/updates. Both gated by the suite-admin realm role.
+    id0Url: "http://acme-id0:8099"
+    updaterUrl: "http://acme-updater:8097"
+    adminRole: suite-admin
     oidc:
       issuer: "https://id.example.org/realms/forkable"
       clientId: suite
@@ -141,6 +147,54 @@ gateway:
         paths:
           - path: /
             pathType: Prefix
+
+# ---------------------------------------------------------------------------------
+# updater — the suite update service (always on with the admin plane). It discovers
+# newer signed, compatible charts in the registry and surfaces them in the gateway's
+# /admin/updates (read-only today). It validates caller tokens against the bundled
+# Keycloak; it administers nothing. `installed` lists what this umbrella deploys +
+# their chart versions — KEEP IN SYNC with the dependency pins in Chart.yaml — until
+# updater reads the live Helm release itself. (Assumes release name `acme`.)
+updater:
+  enabled: true
+  keycloak:
+    url: "http://acme-keycloakx-http"
+    realm: forkable
+    adminRole: suite-admin
+  registry:
+    host: ghcr.io
+    repo: forkable-co/charts
+  channel: stable
+  installed:
+    - key: suite
+      display_name: Suite
+      version: "0.1.0"
+    - key: gateway
+      display_name: Gateway
+      version: "0.5.0"
+      provides: { token-contract: v1 }
+    - key: id0
+      display_name: Identity
+      version: "0.3.0"
+      provides: { token-contract: v1 }
+    - key: file0
+      display_name: file0
+      version: "0.2.0"
+    - key: grid0
+      display_name: grid0
+      version: "0.20.2"
+    - key: word0
+      display_name: word0
+      version: "0.22.1"
+    - key: pdf0
+      display_name: pdf0
+      version: "0.23.1"
+    - key: plan0
+      display_name: plan0
+      version: "0.1.1"
+    - key: type0
+      display_name: type0
+      version: "0.1.1"
 
 # ---------------------------------------------------------------------------------
 # The apps. Flip `enabled` to choose the subset. Each validates the Keycloak token

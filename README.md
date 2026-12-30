@@ -76,12 +76,13 @@ Standing up a real cluster instead? Jump to **[Deploy](#deploy)** below.
 
 ## The platform
 
-Three pieces turn the apps into a suite. They are deployed by this chart and are on by default.
+Four pieces turn the apps into a suite. They are deployed by this chart and are on by default.
 
 | Piece | Role |
 |-------|------|
-| [**gateway**](https://github.com/forkable-co/gateway) | One sign-in and the cross-app **shell**. The browser only talks to the gateway and Keycloak; it runs the OIDC authorization-code flow (PKCE), renders the branded shell, and loads each enabled app in-frame via that app's `/enter?token=…`. The app switcher shows the intersection of the deployment's apps and the org's entitlements. |
+| [**gateway**](https://github.com/forkable-co/gateway) | One sign-in and the cross-app **shell**. The browser only talks to the gateway and Keycloak; it runs the OIDC authorization-code flow (PKCE), renders the branded shell, and loads each enabled app in-frame via that app's `/enter?token=…`. The app switcher shows the intersection of the deployment's apps and the org's entitlements. It also serves the **admin UI** (`/admin`), proxying to id0 and updater with the caller's token. |
 | [**id0**](https://github.com/forkable-co/id0) | The suite's **identity-api** — a thin, stateless service over Keycloak's admin REST API: orgs, members, and per-org **product entitlements** (stored as an Organization attribute, so they ride the access token the apps already read). Holds no identity data of its own. |
+| [**updater**](https://github.com/forkable-co/updater) | The **update service** behind `/admin/updates` — discovers newer signed, compatible charts in the registry and surfaces them to admins, TrueNAS-style (read-only today; applying via helm is a later phase). Stateless. |
 | **Keycloak** | The **identity engine** — users, login, Organizations (tenants), IdP brokering — bundled via the `codecentric/keycloakx` subchart with the `forkable` realm imported. |
 
 ## How it fits together
@@ -167,8 +168,14 @@ documents created in file0, then opened, edited in place and saved back by pdf0/
 single-editor lock. `helm dependency build` + `template` + `lint` pass for the whole composition and for
 subsets.
 
-Not yet done: a full production cluster deploy-test, a suite admin UI over id0, and proving the
-multi-org / MSP / brokered-external-IdP models (the realm topology supports them).
+The **admin UI** is wired into the gateway shell (`/admin`): org/member/entitlement management over id0,
+plus a read-only **Updates** area (`/admin/updates`) over updater that shows when a component or the whole
+suite has a newer version. `helm dependency build` + `template` + `lint` pass for the whole composition and
+for subsets.
+
+Not yet done: a full production cluster deploy-test, kind-validating the Updates area end-to-end, applying
+updates (the helm executor — a later phase), and proving the multi-org / MSP / brokered-external-IdP models
+(the realm topology supports them).
 
 ## License
 
