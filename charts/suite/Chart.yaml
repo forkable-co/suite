@@ -31,10 +31,11 @@ dependencies:
     repository: oci://ghcr.io/forkable-co/charts
     condition: gateway.enabled
   - name: updater
-    # 0.1.0: the update service — discovers newer signed, compatible charts and
+    # 0.1.1: the update service — discovers newer signed, compatible charts and
     # surfaces them in the gateway's /admin/updates (read-only). Always on with the
-    # admin plane.
-    version: "0.1.0"
+    # admin plane. (0.1.1 tolerates a component whose chart isn't published yet —
+    # e.g. the suite umbrella itself — instead of failing the whole diff.)
+    version: "0.1.1"
     repository: oci://ghcr.io/forkable-co/charts
     condition: updater.enabled
   # file0 — the content plane: the document service grid0/word0/pdf0 read from and
