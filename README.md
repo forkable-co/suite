@@ -1,78 +1,137 @@
-# suite
+<p align="center">
+  <img src="docs/assets/suite-hero.svg" alt="forkable — the self-hostable document & work suite" width="100%">
+</p>
 
-The **forkable suite umbrella chart** — deploy a chosen subset of the 0-suite as
-**one product**: the identity engine (Keycloak) + the identity-api (id0) + the
-cross-product shell (gateway) + the apps you enable. "care0 + word0 only" is just
-which flags you set.
+<p align="center">
+  <strong>One sign-in. One content plane. Your server.</strong><br>
+  A self-hostable alternative to Microsoft&nbsp;365 / Google&nbsp;Workspace — built for NGOs and the social sector.
+</p>
 
-Design: [0-contrib `docs/identity-architecture.md`](https://github.com/forkable-co/0-contrib/blob/main/docs/identity-architecture.md).
+<p align="center">
+  <img src="https://img.shields.io/badge/license-MPL--2.0-2563eb?style=flat-square" alt="MPL-2.0">&nbsp;
+  <img src="https://img.shields.io/badge/deploy-self--hosted-16a34a?style=flat-square" alt="self-hosted">&nbsp;
+  <img src="https://img.shields.io/badge/multi--tenant-Keycloak%20orgs-4f46e5?style=flat-square" alt="multi-tenant">&nbsp;
+  <img src="https://img.shields.io/badge/auth-OIDC%20%2F%20PKCE-0f766e?style=flat-square" alt="OIDC / PKCE">&nbsp;
+  <img src="https://img.shields.io/badge/stack-Rust%20%2B%20React-dc2626?style=flat-square" alt="Rust + React">
+</p>
 
-## What it composes
+---
 
+The **forkable suite** is a family of small, sharp web apps that feel like **one product**. You sign in
+once, and your documents, spreadsheets, PDFs, plans and support tickets all live on infrastructure **you**
+control — no per-seat SaaS, no data leaving your tenancy, no silos between apps.
+
+This repository (`suite`) is the **umbrella Helm chart** that composes them into a single deployment: choose
+the apps you want with a flag, `helm install`, and the identity, the shell and the shared document store come
+wired together. *"care0 + word0 only"* is just which flags you set.
+
+## The apps
+
+| App | What it is |
+|-----|------------|
+| [![word0](https://img.shields.io/badge/word0-word_processor-2563eb?style=for-the-badge)](https://github.com/forkable-co/word0) | A multi-user, multi-tenant web **word processor** — the WordCraft DOCX engine driven server-side. |
+| [![grid0](https://img.shields.io/badge/grid0-spreadsheet-16a34a?style=for-the-badge)](https://github.com/forkable-co/grid0) | A multi-user, multi-tenant web **spreadsheet** — the GridCraft XLSX + formula/calc engine, server-side. |
+| [![pdf0](https://img.shields.io/badge/pdf0-pdf_workspace-dc2626?style=for-the-badge)](https://github.com/forkable-co/pdf0) | A web **PDF** workspace — view, annotate, redact, fill forms, sign, compare and OCR; the PdfCraft engine. |
+| [![file0](https://img.shields.io/badge/file0-content_plane-4f46e5?style=for-the-badge)](https://github.com/forkable-co/file0) | The shared **document store** — folders, version history, renditions and plain-language permissions. Every app's files live here. |
+| [![plan0](https://img.shields.io/badge/plan0-planning-b45309?style=for-the-badge)](https://github.com/forkable-co/plan0) | **Planning & delivery** — programmes, epics, sprints and kanban boards for NGO delivery teams. |
+| [![type0](https://img.shields.io/badge/type0-helpdesk-0f766e?style=for-the-badge)](https://github.com/forkable-co/type0) | **Helpdesk** — knowledge base, channels and tickets, plus a support widget embedded in every suite app for help and real-time monitoring. |
+
+## The platform
+
+Three pieces turn the apps into a suite. They are deployed by this chart and are on by default.
+
+| Piece | Role |
+|-------|------|
+| [**gateway**](https://github.com/forkable-co/gateway) | One sign-in and the cross-app **shell**. The browser only talks to the gateway and Keycloak; it runs the OIDC authorization-code flow (PKCE), renders the branded shell, and loads each enabled app in-frame via that app's `/enter?token=…`. The app switcher shows the intersection of the deployment's apps and the org's entitlements. |
+| [**id0**](https://github.com/forkable-co/id0) | The suite's **identity-api** — a thin, stateless service over Keycloak's admin REST API: orgs, members, and per-org **product entitlements** (stored as an Organization attribute, so they ride the access token the apps already read). Holds no identity data of its own. |
+| **Keycloak** | The **identity engine** — users, login, Organizations (tenants), IdP brokering — bundled via the `codecentric/keycloakx` subchart with the `forkable` realm imported. |
+
+## How it fits together
+
+<p align="center">
+  <img src="docs/assets/architecture.svg" alt="Architecture diagram: the gateway shell fronts the apps with one Keycloak sign-in; word0, grid0 and pdf0 read and write documents in file0, the shared content plane; type0's support widget rides in every app." width="100%">
+</p>
+
+- **One identity.** The gateway runs OIDC/PKCE against Keycloak; the access token carries the user's **org +
+  its entitlements**, and every app validates it against the realm JWKS. id0 administers the realm (orgs,
+  members, entitlements) — there is no app-specific user store and no second password.
+- **One content plane.** [file0](https://github.com/forkable-co/file0) is the suite's document service.
+  word0, grid0 and pdf0 don't keep their own document silos — they **open and edit a file0 document in
+  place**, under a **single-editor lock**, writing versioned renditions back to the one store. (pdf0 keeps no
+  document store of its own at all.) One document, one lineage, every app.
+- **One shell.** The gateway renders the branded shell and the launcher; type0's support widget rides along in
+  every app. Each deployment is one tenancy on infrastructure you run.
+
+## Deploy
+
+Everything comes up from this chart — identity, shell, the content plane and the apps you enable — no side
+scripts.
+
+```sh
+helm dependency build charts/suite
+
+helm install acme charts/suite \
+  --set keycloak.adminPassword=... --set keycloak.dbPassword=... \
+  --set keycloak.id0AdminSecret=SHARED --set id0.keycloak.adminClientSecret=SHARED \
+  --set file0.postgresql.superuserPassword=... --set file0.postgresql.appPassword=... \
+  --set word0.postgresql.superuserPassword=... --set word0.postgresql.appPassword=... \
+  --set grid0.postgresql.superuserPassword=... --set grid0.postgresql.appPassword=... \
+  --set pdf0.postgresql.superuserPassword=...  --set pdf0.postgresql.appPassword=... \
+  --set seed.adminPassword=... \
+  --set word0.enabled=false        # e.g. deploy without word0
 ```
-                 ┌──────────── gateway ────────────┐   one sign-in + the shell
- user ─────────▶ │  OIDC to Keycloak, fronts the apps│
-                 └───────┬──────────────┬────────────┘
-                   ┌─────▼────┐    ┌─────▼────┐    …enabled apps (grid0, word0, pdf0, …)
-                   │  grid0   │    │  word0   │    each validates the Keycloak token
-                   └──────────┘    └──────────┘
-                 ┌──────────────────┐   ┌──────────────────────────────┐
-                 │  Keycloak (IdP)  │◀──│  id0 — identity-api + entitle │
-                 │  users · orgs    │   │  (admin REST over Keycloak)    │
-                 └──────────────────┘   └──────────────────────────────┘
-```
 
-- **Keycloak** (via the `codecentric/keycloakx` subchart, image pinned to 26.8.4)
-  is the identity engine: users, login, Organizations (tenants), IdP brokering. The
-  umbrella imports the `forkable` realm (the `suite` OIDC client + claim mappers +
-  the `id0-admin` service-account client) and bundles a small Postgres for it.
-- **id0** administers that realm through Keycloak's admin REST API (orgs, members,
-  per-org product entitlements). Stateless.
-- Each app is a dependency from `oci://ghcr.io/forkable-co/charts`, toggled by its
-  `.enabled` flag.
+Each app is a dependency from `oci://ghcr.io/forkable-co/charts`, toggled by its `.enabled` flag; id0 and the
+gateway are always on. The apps fetch the realm JWKS from Keycloak by URL (`id0.jwksUrl`, defaulted to the
+in-cluster endpoint) — no key paste. Set the ingress hosts in `values.yaml`, point `id0.keycloak.url` and the
+apps' `jwksUrl`/`issuer` at the in-cluster Keycloak service, and the gateway's `oidc.issuer`/`redirectUrl` at
+the browser-reachable Keycloak + gateway URLs.
 
-## Secrets
+For a one-command local cluster (kind), see [`scripts/`](scripts/) and
+[`docs/local-content-plane.md`](docs/local-content-plane.md).
 
-No token-signing keypair any more — Keycloak signs. Provide:
+### Secrets
+
+Keycloak signs the tokens — there is no suite-managed keypair. Provide:
 
 | value | what |
 |-------|------|
 | `keycloak.adminPassword` | Keycloak master-admin bootstrap |
 | `keycloak.dbPassword` | the bundled Keycloak Postgres |
-| `keycloak.id0AdminSecret` **and** `id0.keycloak.adminClientSecret` | the `id0-admin` client secret — **set both to the same value** (Helm values can't self-reference; one is rendered into the realm, one is what id0 authenticates with) |
+| `keycloak.id0AdminSecret` **and** `id0.keycloak.adminClientSecret` | the `id0-admin` client secret — **set both to the same value** (one is rendered into the realm, one is what id0 authenticates with) |
 | `<app>.postgresql.{superuser,app}Password` | each enabled app's database |
-| `<app>.id0.jwks` | the realm's JWKS JSON (see the caveat below) |
+| `seed.adminPassword` | the first org admin, seeded on install |
 
-## Install (choose your subset)
+## The repositories
 
-```sh
-helm dependency build charts/suite
-helm install acme charts/suite \
-  --set keycloak.adminPassword=... --set keycloak.dbPassword=... \
-  --set keycloak.id0AdminSecret=SHARED --set id0.keycloak.adminClientSecret=SHARED \
-  --set grid0.postgresql.superuserPassword=... --set grid0.postgresql.appPassword=... \
-  --set word0.postgresql.superuserPassword=... --set word0.postgresql.appPassword=... \
-  --set pdf0.postgresql.superuserPassword=... --set pdf0.postgresql.appPassword=... \
-  --set seed.adminPassword=... \
-  --set word0.enabled=false        # e.g. deploy grid0 only
-```
+| Repo | Role |
+|------|------|
+| [`suite`](https://github.com/forkable-co/suite) · *(this repo)* | The umbrella Helm chart — composes everything into one deployment. |
+| [`gateway`](https://github.com/forkable-co/gateway) · [`id0`](https://github.com/forkable-co/id0) | One sign-in + shell · the identity-api over Keycloak. |
+| [`file0`](https://github.com/forkable-co/file0) | The content plane — the shared document store. |
+| [`word0`](https://github.com/forkable-co/word0) · [`grid0`](https://github.com/forkable-co/grid0) · [`pdf0`](https://github.com/forkable-co/pdf0) | The document editors (word processor · spreadsheet · PDF). |
+| [`plan0`](https://github.com/forkable-co/plan0) · [`type0`](https://github.com/forkable-co/type0) | Planning · helpdesk. |
+| [`kc-theme`](https://github.com/forkable-co/kc-theme) · [`0-ui`](https://github.com/forkable-co/0-ui) | The branded Keycloak login theme · the shared `@forkable-co/ui` design kit. |
+| [`0-contrib`](https://github.com/forkable-co/0-contrib) · [`0-libs`](https://github.com/forkable-co/0-libs) | Engineering standards + architecture docs · shared Rust crates (`zero-tenant`, `zero-authz`, `zero-docstore`, …). |
 
-No JWKS paste — the apps fetch it from Keycloak (`id0.jwksUrl`, defaulted to the
-in-cluster certs endpoint). Set the ingress hosts in `values.yaml`, point
-`id0.keycloak.url` + the apps' `jwksUrl`/`issuer` at the in-cluster Keycloak service
-(`<release>-keycloakx-http`), the gateway's `oidc.issuer`/`redirectUrl` at the
-browser-reachable Keycloak + gateway URLs, and the `apps[].url` at the apps' URLs.
+The platform design is written up in 0-contrib:
+[identity architecture](https://github.com/forkable-co/0-contrib/blob/main/docs/identity-architecture.md) ·
+[content plane & capabilities](https://github.com/forkable-co/0-contrib/blob/main/docs/platform-content-and-capabilities.md) ·
+[content-plane phasing](https://github.com/forkable-co/0-contrib/blob/main/docs/content-plane-phasing.md).
 
 ## Status
 
-The whole flow is wired and each piece verified against live Keycloak 26.8.4:
-Keycloak (realm + Organizations + Postgres) · **id0** administering it · the first
-org + admin **seeded** on install · **OIDC sign-in** through the gateway · the apps
-accepting the Keycloak token (org + entitlements from Organization membership) with
-the JWKS **fetched by URL**. `helm dependency build` + `template` + `lint` pass for
-the whole composition and for subsets (e.g. `word0.enabled=false`).
+The composition is wired and each piece verified against live Keycloak 26.8.4: Keycloak (realm +
+Organizations + Postgres), id0 administering it, the first org + admin seeded on install, OIDC sign-in
+through the gateway, and the apps accepting the Keycloak token (org + entitlements from Organization
+membership) with the JWKS fetched by URL. The content plane runs end-to-end on a local kind cluster —
+documents created in file0, then opened, edited in place and saved back by pdf0/word0/grid0 under the
+single-editor lock. `helm dependency build` + `template` + `lint` pass for the whole composition and for
+subsets.
 
-Not yet done: a full cluster deploy-test, a suite admin UI over id0, and proving the
+Not yet done: a full production cluster deploy-test, a suite admin UI over id0, and proving the
 multi-org / MSP / brokered-external-IdP models (the realm topology supports them).
 
-MPL-2.0.
+## License
+
+[MPL-2.0](LICENSE).

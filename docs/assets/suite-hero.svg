@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 480" role="img" aria-label="forkable — the self-hostable document and work suite: word0, grid0, pdf0, file0, plan0, type0">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a0e1a"/>
+      <stop offset="0.5" stop-color="#141a33"/>
+      <stop offset="1" stop-color="#090c16"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.18" cy="0.0" r="0.9">
+      <stop offset="0" stop-color="#4f46e5" stop-opacity="0.30"/>
+      <stop offset="0.5" stop-color="#4f46e5" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#4f46e5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="0.95" cy="1.0" r="0.8">
+      <stop offset="0" stop-color="#0f766e" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#0f766e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rule" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#4f46e5"/>
+      <stop offset="0.2" stop-color="#2563eb"/>
+      <stop offset="0.4" stop-color="#0f766e"/>
+      <stop offset="0.6" stop-color="#16a34a"/>
+      <stop offset="0.8" stop-color="#b45309"/>
+      <stop offset="1" stop-color="#dc2626"/>
+    </linearGradient>
+    <linearGradient id="word" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#c7cdf0"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1.1" fill="#ffffff" fill-opacity="0.05"/>
+    </pattern>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+    <style>
+      .wm { font-family: 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif; }
+      .mono { font-family: 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace; }
+      /* Base state is visible (renderers that ignore CSS animation still show the
+         chips); the entrance is a pure enhancement in browsers that animate. */
+      .chip { animation: rise 0.6s ease both; }
+      .c0{animation-delay:.15s}.c1{animation-delay:.25s}.c2{animation-delay:.35s}
+      .c3{animation-delay:.45s}.c4{animation-delay:.55s}.c5{animation-delay:.65s}
+      @keyframes rise { from { opacity:0; transform: translateY(10px);} to {opacity:1; transform:translateY(0);} }
+    </style>
+  </defs>
+
+  <rect width="1280" height="480" fill="url(#bg)"/>
+  <rect width="1280" height="480" fill="url(#dots)"/>
+  <rect width="1280" height="480" fill="url(#glow)"/>
+  <rect width="1280" height="480" fill="url(#glow2)"/>
+
+  <!-- hexagon mark -->
+  <g transform="translate(64,70)">
+    <path d="M26 2 L47 14 L47 38 L26 50 L5 38 L5 14 Z" fill="none" stroke="url(#rule)" stroke-width="3"/>
+    <path d="M26 15 L37 21 L37 33 L26 39 L15 33 L15 21 Z" fill="#ffffff" fill-opacity="0.9"/>
+  </g>
+
+  <!-- wordmark -->
+  <text class="wm" x="128" y="118" font-size="86" font-weight="800" letter-spacing="-3" fill="url(#word)">forkable</text>
+  <text class="wm" x="134" y="162" font-size="23" font-weight="500" letter-spacing="0.5" fill="#aab3d0">The self-hostable document &amp; work suite</text>
+
+  <!-- accent rule + sheen -->
+  <rect x="134" y="188" width="620" height="6" rx="3" fill="url(#rule)"/>
+  <rect x="134" y="188" width="620" height="6" rx="3" fill="url(#sheen)" opacity="0.8">
+    <animate attributeName="x" from="134" to="1014" dur="3.5s" begin="0.8s" repeatCount="indefinite"/>
+    <animate attributeName="width" values="40;180;40" dur="3.5s" begin="0.8s" repeatCount="indefinite"/>
+  </rect>
+
+  <!-- caption -->
+  <text class="wm" x="136" y="236" font-size="16" font-weight="500" letter-spacing="0.3" fill="#7f88ad">
+    one sign-in&#160;&#160;·&#160;&#160;one content plane&#160;&#160;·&#160;&#160;your server, your data&#160;&#160;·&#160;&#160;MPL-2.0
+  </text>
+
+  <!-- app chips -->
+  <g filter="url(#shadow)" transform="translate(0,300)">
+    <!-- word0 -->
+    <g class="chip c0" transform="translate(64,0)">
+      <rect width="176" height="132" rx="16" fill="#2563eb"/>
+      <rect width="176" height="60" rx="16" fill="#ffffff" fill-opacity="0.12"/>
+      <g transform="translate(22,22)" fill="#ffffff">
+        <rect y="0" width="34" height="5" rx="2.5"/><rect y="10" width="28" height="5" rx="2.5" fill-opacity="0.85"/><rect y="20" width="34" height="5" rx="2.5" fill-opacity="0.7"/>
+      </g>
+      <text class="wm" x="22" y="100" font-size="24" font-weight="700" fill="#fff">word0</text>
+      <text class="wm" x="22" y="120" font-size="13" fill="#fff" fill-opacity="0.82">word processor</text>
+    </g>
+    <!-- grid0 -->
+    <g class="chip c1" transform="translate(256,0)">
+      <rect width="176" height="132" rx="16" fill="#16a34a"/>
+      <rect width="176" height="60" rx="16" fill="#ffffff" fill-opacity="0.12"/>
+      <g transform="translate(22,20)" fill="none" stroke="#ffffff" stroke-width="3">
+        <rect x="0" y="0" width="30" height="30" rx="3"/><line x1="15" y1="0" x2="15" y2="30"/><line x1="0" y1="15" x2="30" y2="15"/>
+      </g>
+      <text class="wm" x="22" y="100" font-size="24" font-weight="700" fill="#fff">grid0</text>
+      <text class="wm" x="22" y="120" font-size="13" fill="#fff" fill-opacity="0.82">spreadsheet</text>
+    </g>
+    <!-- pdf0 -->
+    <g class="chip c2" transform="translate(448,0)">
+      <rect width="176" height="132" rx="16" fill="#dc2626"/>
+      <rect width="176" height="60" rx="16" fill="#ffffff" fill-opacity="0.12"/>
+      <g transform="translate(24,18)" fill="#ffffff">
+        <path d="M0 0 h20 l10 10 v24 h-30 Z" fill-opacity="0.95"/><path d="M20 0 l10 10 h-10 Z" fill-opacity="0.6"/>
+      </g>
+      <text class="wm" x="22" y="100" font-size="24" font-weight="700" fill="#fff">pdf0</text>
+      <text class="wm" x="22" y="120" font-size="13" fill="#fff" fill-opacity="0.82">PDF editor</text>
+    </g>
+    <!-- file0 -->
+    <g class="chip c3" transform="translate(640,0)">
+      <rect width="176" height="132" rx="16" fill="#4f46e5"/>
+      <rect width="176" height="60" rx="16" fill="#ffffff" fill-opacity="0.12"/>
+      <g transform="translate(22,19)" fill="#ffffff">
+        <path d="M0 4 a3 3 0 0 1 3 -3 h9 l4 5 h13 a3 3 0 0 1 3 3 v16 a3 3 0 0 1 -3 3 h-26 a3 3 0 0 1 -3 -3 Z"/>
+      </g>
+      <text class="wm" x="22" y="100" font-size="24" font-weight="700" fill="#fff">file0</text>
+      <text class="wm" x="22" y="120" font-size="13" fill="#fff" fill-opacity="0.82">the content plane</text>
+    </g>
+    <!-- plan0 -->
+    <g class="chip c4" transform="translate(832,0)">
+      <rect width="176" height="132" rx="16" fill="#b45309"/>
+      <rect width="176" height="60" rx="16" fill="#ffffff" fill-opacity="0.12"/>
+      <g transform="translate(22,20)" fill="#ffffff">
+        <rect x="0" y="0" width="8" height="30" rx="2"/><rect x="11" y="0" width="8" height="20" rx="2" fill-opacity="0.85"/><rect x="22" y="0" width="8" height="26" rx="2" fill-opacity="0.7"/>
+      </g>
+      <text class="wm" x="22" y="100" font-size="24" font-weight="700" fill="#fff">plan0</text>
+      <text class="wm" x="22" y="120" font-size="13" fill="#fff" fill-opacity="0.82">planning &amp; boards</text>
+    </g>
+    <!-- type0 -->
+    <g class="chip c5" transform="translate(1024,0)">
+      <rect width="176" height="132" rx="16" fill="#0f766e"/>
+      <rect width="176" height="60" rx="16" fill="#ffffff" fill-opacity="0.12"/>
+      <g transform="translate(22,19)" fill="#ffffff">
+        <path d="M0 4 a4 4 0 0 1 4 -4 h22 a4 4 0 0 1 4 4 v14 a4 4 0 0 1 -4 4 h-13 l-8 7 v-7 h-1 a4 4 0 0 1 -4 -4 Z"/>
+      </g>
+      <text class="wm" x="22" y="100" font-size="24" font-weight="700" fill="#fff">type0</text>
+      <text class="wm" x="22" y="120" font-size="13" fill="#fff" fill-opacity="0.82">helpdesk + widget</text>
+    </g>
+  </g>
+</svg>
