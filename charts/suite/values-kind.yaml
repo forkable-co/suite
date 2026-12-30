@@ -99,6 +99,17 @@ gateway:
         name: pdf0
         url: "http://172.28.0.2:32084"
 
+# --- updater (the update service behind /admin/updates) --------------------------
+# Runs its published image (like id0 — no local build). It validates caller tokens,
+# so its KEYCLOAK_URL must match the node-IP issuer the tokens carry (as id0 does).
+# The gateway reaches it in-cluster at acme-updater:8097 (set in values.yaml).
+updater:
+  enabled: true
+  keycloak:
+    url: "http://172.28.0.2:32080"
+    realm: forkable
+    adminRole: suite-admin
+
 # --- Shared id0 settings reused by every app (node-IP issuer/JWKS) --------------
 # (Helm values can't self-reference, so each app repeats these three.)
 
