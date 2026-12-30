@@ -164,6 +164,11 @@ file0:
     jwksUrl: "http://acme-keycloakx-http/realms/forkable/protocol/openid-connect/certs"
     issuer: "http://acme-keycloakx-http/realms/forkable"
     audience: "0-suite"
+  env:
+    # Suite monitor widget — see the note on the apps above. Set TYPE0_WIDGET_CHANNEL
+    # (a type0 monitor channel token) to embed type0's help + telemetry widget here.
+    TYPE0_WIDGET_URL: "http://acme-type0:4000"
+    TYPE0_WIDGET_CHANNEL: ""
   postgresql:
     superuserPassword: "" # REQUIRED
     appPassword: ""       # REQUIRED
@@ -180,6 +185,13 @@ grid0:
   # Content-plane document service (see the note above); unset to run standalone.
   env:
     FILE0_URL: "http://acme-file0:8100"
+    # Suite monitor widget (type0): the app embeds type0's help + telemetry widget when
+    # TYPE0_WIDGET_CHANNEL is set — telemetry reports JS errors / slow loads / 404s back
+    # to type0 as signals. Set it to a type0 "monitor" channel token (seed that channel in
+    # the type0 block below) to turn monitoring on for this app. WHICH apps carry the widget
+    # is exactly which apps have this set — leave empty to opt an app out.
+    TYPE0_WIDGET_URL: "http://acme-type0:4000"
+    TYPE0_WIDGET_CHANNEL: ""
   id0:
     # In-cluster Keycloak certs endpoint (adjust the release name if not `acme`).
     jwksUrl: "http://acme-keycloakx-http/realms/forkable/protocol/openid-connect/certs"
@@ -201,6 +213,13 @@ word0:
   # Content-plane document service (see the note above); unset to run standalone.
   env:
     FILE0_URL: "http://acme-file0:8100"
+    # Suite monitor widget (type0): the app embeds type0's help + telemetry widget when
+    # TYPE0_WIDGET_CHANNEL is set — telemetry reports JS errors / slow loads / 404s back
+    # to type0 as signals. Set it to a type0 "monitor" channel token (seed that channel in
+    # the type0 block below) to turn monitoring on for this app. WHICH apps carry the widget
+    # is exactly which apps have this set — leave empty to opt an app out.
+    TYPE0_WIDGET_URL: "http://acme-type0:4000"
+    TYPE0_WIDGET_CHANNEL: ""
   id0:
     jwksUrl: "http://acme-keycloakx-http/realms/forkable/protocol/openid-connect/certs"
     issuer: "http://acme-keycloakx-http/realms/forkable"
@@ -221,6 +240,13 @@ pdf0:
   # Content-plane document service (see the note above); unset to run standalone.
   env:
     FILE0_URL: "http://acme-file0:8100"
+    # Suite monitor widget (type0): the app embeds type0's help + telemetry widget when
+    # TYPE0_WIDGET_CHANNEL is set — telemetry reports JS errors / slow loads / 404s back
+    # to type0 as signals. Set it to a type0 "monitor" channel token (seed that channel in
+    # the type0 block below) to turn monitoring on for this app. WHICH apps carry the widget
+    # is exactly which apps have this set — leave empty to opt an app out.
+    TYPE0_WIDGET_URL: "http://acme-type0:4000"
+    TYPE0_WIDGET_CHANNEL: ""
   id0:
     jwksUrl: "http://acme-keycloakx-http/realms/forkable/protocol/openid-connect/certs"
     issuer: "http://acme-keycloakx-http/realms/forkable"
@@ -249,6 +275,11 @@ plan0:
     jwksUrl: "http://acme-keycloakx-http/realms/forkable/protocol/openid-connect/certs"
     issuer: "http://acme-keycloakx-http/realms/forkable"
     audience: "0-suite"
+  env:
+    # Suite monitor widget — see the note on the apps above. Set TYPE0_WIDGET_CHANNEL
+    # (a type0 monitor channel token) to embed type0's help + telemetry widget here.
+    TYPE0_WIDGET_URL: "http://acme-type0:4000"
+    TYPE0_WIDGET_CHANNEL: ""
   postgresql:
     superuserPassword: "" # REQUIRED
     appPassword: ""       # REQUIRED
