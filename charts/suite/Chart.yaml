@@ -55,18 +55,15 @@ dependencies:
     version: "0.23.1"
     repository: oci://ghcr.io/forkable-co/charts
     condition: pdf0.enabled
-  # plan0 / type0 ship as deployable components but are NOT yet on the shared
-  # identity plane (they keep their own login; no id0 JWKS validation), so they
-  # default to disabled — flip the flag to co-deploy them, fronted by the gateway
-  # as a reverse proxy rather than a single-sign-on launcher.
   - name: plan0
-    # 0.1.0: first suite-packaged release (own session + bearer-token login).
-    version: "0.1.0"
+    # 0.1.1: on the identity plane — validates id0 (Keycloak) JWKS tokens like the
+    # apps above; the gateway launches it with /enter. Tracks plan0 0.1.
+    version: "0.1.1"
     repository: oci://ghcr.io/forkable-co/charts
     condition: plan0.enabled
   - name: type0
-    # 0.1.0: first suite-packaged release (helpdesk; own API-token auth + the
-    # cross-app support widget over channel secrets).
-    version: "0.1.0"
+    # 0.1.1: helpdesk on the identity plane — a token entitled to `type0` resolves
+    # to a support agent; the cross-app support widget embeds over channel secrets.
+    version: "0.1.1"
     repository: oci://ghcr.io/forkable-co/charts
     condition: type0.enabled
