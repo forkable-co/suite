@@ -24,7 +24,7 @@
 gateway:
   image:
     repository: ghcr.io/forkable-co/gateway
-    tag: "0.5.0"
+    tag: "0.5.3"
     pullPolicy: IfNotPresent
 
 # updater (like id0) has no :local build — it runs its published image in both
@@ -34,23 +34,23 @@ gateway:
 grid0:
   image:
     repository: ghcr.io/forkable-co/grid0
-    tag: "0.20.2"
+    tag: "0.20.5"
     pullPolicy: IfNotPresent
 
 word0:
   image:
     repository: ghcr.io/forkable-co/word0
-    tag: "0.22.1"
+    tag: "0.22.4"
     pullPolicy: IfNotPresent
 
 pdf0:
   image:
     repository: ghcr.io/forkable-co/pdf0
-    tag: "0.23.1"
+    tag: "0.23.4"
     pullPolicy: IfNotPresent
 
 file0:
   image:
     repository: ghcr.io/forkable-co/file0
-    tag: "0.2.0"
+    tag: "0.3.3"
     pullPolicy: IfNotPresent

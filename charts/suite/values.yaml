@@ -179,7 +179,7 @@ updater:
   installed:
     - key: suite
       display_name: Suite
-      version: "0.2.0"
+      version: "0.3.0"
     - key: gateway
       display_name: Gateway
       version: "0.5.3"
@@ -190,7 +190,7 @@ updater:
       provides: { token-contract: v1 }
     - key: updater
       display_name: Updater
-      version: "0.1.6"
+      version: "0.1.7"
     - key: file0
       display_name: file0
       version: "0.3.3"
