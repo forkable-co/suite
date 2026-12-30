@@ -67,14 +67,14 @@ dependencies:
     repository: oci://ghcr.io/forkable-co/charts
     condition: pdf0.enabled
   - name: plan0
-    # 0.1.1: on the identity plane — validates id0 (Keycloak) JWKS tokens like the
-    # apps above; the gateway launches it with /enter. Tracks plan0 0.1.
-    version: "0.1.4"
+    # on the identity plane (validates id0 JWKS) + serves its SPA with the suite
+    # header (standalone) and the monitor widget. Tracks plan0 0.1.
+    version: "0.1.7"
     repository: oci://ghcr.io/forkable-co/charts
     condition: plan0.enabled
   - name: type0
-    # 0.1.1: helpdesk on the identity plane — a token entitled to `type0` resolves
-    # to a support agent; the cross-app support widget embeds over channel secrets.
-    version: "0.1.2"
+    # helpdesk on the identity plane; bundled Postgres; suite header (standalone);
+    # the cross-app monitor widget embeds in the other apps over channel secrets.
+    version: "0.1.4"
     repository: oci://ghcr.io/forkable-co/charts
     condition: type0.enabled
