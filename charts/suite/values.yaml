@@ -231,6 +231,42 @@ pdf0:
             pathType: Prefix
 
 # ---------------------------------------------------------------------------------
+# plan0 / type0 — deployable suite components that are NOT yet on the shared
+# identity plane. They keep their own login (plan0: session + bearer token; type0:
+# API token + per-agent passwords), so they default to disabled. Enable to
+# co-deploy them in the release; the gateway can reverse-proxy them. Shared
+# sign-in (id0 JWKS) is a tracked follow-up — see each chart's NOTES.
+plan0:
+  enabled: false
+  postgresql:
+    superuserPassword: "" # REQUIRED when plan0.enabled
+    appPassword: ""       # REQUIRED when plan0.enabled
+  ingress:
+    enabled: true
+    hosts:
+      - host: plan.example.org
+        paths:
+          - path: /
+            pathType: Prefix
+
+type0:
+  enabled: false
+  # The helpdesk dashboard/API. The cross-app support widget embeds in the other
+  # suite apps via its own channel secrets, independently of this toggle.
+  auth:
+    apiToken: ""          # set to require auth (empty = open mode; trial only)
+  # Default is SQLite on a bundled volume; point at Postgres for HA:
+  # externalDatabase:
+  #   url: "postgres://type0:...@db:5432/type0"
+  ingress:
+    enabled: true
+    hosts:
+      - host: help.example.org
+        paths:
+          - path: /
+            pathType: Prefix
+
+# ---------------------------------------------------------------------------------
 # Seeder — a post-install Job that bootstraps the customer's first org + admin in
 # Keycloak (as the id0-admin service account; idempotent). The admin gets the
 # suite-admin realm role and membership in the org; the org's `entitlements` gate
