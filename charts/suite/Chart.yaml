@@ -20,14 +20,14 @@ dependencies:
     condition: keycloakx.enabled
   - name: id0
     # 0.3.0: delete-org + remove-member admin endpoints.
-    version: "0.3.0"
+    version: "0.3.2"
     repository: oci://ghcr.io/forkable-co/charts
     condition: id0.enabled
   - name: gateway
     # 0.5.0: UPDATER_URL passthrough — the admin shell gains the Updates area at
     # /admin/updates. (0.4.0: configurable brand, tile accents, deep-links,
     # remember-last-app.)
-    version: "0.5.0"
+    version: "0.5.3"
     repository: oci://ghcr.io/forkable-co/charts
     condition: gateway.enabled
   - name: updater
@@ -37,7 +37,7 @@ dependencies:
     # from the registry; 0.1.3/0.1.4 carry updater's own signed metadata (keyless cosign)
     # as the reference adopter. 0.1.1 tolerates an unpublished component chart.
     # 0.1.5 keyless-verifies chart signatures (the `signed` badge).
-    version: "0.1.5"
+    version: "0.1.6"
     repository: oci://ghcr.io/forkable-co/charts
     condition: updater.enabled
   # file0 — the content plane: the document service grid0/word0/pdf0 read from and
@@ -46,35 +46,35 @@ dependencies:
   - name: file0
     # 0.2.0: open a library document in its suite app (not a download) + the
     # suite-consistent greeting/start screen on the hub and library views.
-    version: "0.3.1"
+    version: "0.3.3"
     repository: oci://ghcr.io/forkable-co/charts
     condition: file0.enabled
   - name: grid0
     # 0.20.2: org-membership claim + JWKS-by-URL (no paste). Tracks GridCraft 0.20.
-    version: "0.20.3"
+    version: "0.20.5"
     repository: oci://ghcr.io/forkable-co/charts
     condition: grid0.enabled
   - name: word0
     # 0.22.1: org-membership claim + JWKS-by-URL. Tracks WordCraft 0.22.
-    version: "0.22.2"
+    version: "0.22.4"
     repository: oci://ghcr.io/forkable-co/charts
     condition: word0.enabled
   - name: pdf0
     # 0.23.1: pdf0 as a file0 client over the shared content plane (doc.render,
     # suite library, view/deep-link a file0 PDF) + configurable blob backend +
     # shared Backstage. Tracks PdfCraft 0.23.
-    version: "0.23.2"
+    version: "0.23.4"
     repository: oci://ghcr.io/forkable-co/charts
     condition: pdf0.enabled
   - name: plan0
     # on the identity plane (validates id0 JWKS) + serves its SPA with the suite
     # header (standalone) and the monitor widget. Tracks plan0 0.1.
-    version: "0.1.7"
+    version: "0.1.8"
     repository: oci://ghcr.io/forkable-co/charts
     condition: plan0.enabled
   - name: type0
     # helpdesk on the identity plane; bundled Postgres; suite header (standalone);
     # the cross-app monitor widget embeds in the other apps over channel secrets.
-    version: "0.1.4"
+    version: "0.1.5"
     repository: oci://ghcr.io/forkable-co/charts
     condition: type0.enabled

@@ -165,36 +165,50 @@ updater:
     host: ghcr.io
     repo: forkable-co/charts
   channel: stable
+  # Apply: let a suite-admin one-click-upgrade this deployment from /admin/updates.
+  # The executor helm-upgrades THIS release (the umbrella) to a newer signed bundle
+  # with --atomic, and a namespace-scoped Role (added by the updater subchart) grants
+  # just that. `release` must be the Helm release name (assumes `acme`). Signature
+  # verification + the suite-admin gate still apply; set enabled: false to disable.
+  apply:
+    enabled: true
+    release: acme
+  # What this umbrella deploys + versions — KEEP IN SYNC with the pins in Chart.yaml,
+  # until updater reads the live Helm release itself. `suite` is this umbrella's own
+  # version (bump it with each umbrella release).
   installed:
     - key: suite
       display_name: Suite
-      version: "0.1.0"
+      version: "0.2.0"
     - key: gateway
       display_name: Gateway
-      version: "0.5.0"
+      version: "0.5.3"
       provides: { token-contract: v1 }
     - key: id0
       display_name: Identity
-      version: "0.3.0"
+      version: "0.3.2"
       provides: { token-contract: v1 }
+    - key: updater
+      display_name: Updater
+      version: "0.1.6"
     - key: file0
       display_name: file0
-      version: "0.2.0"
+      version: "0.3.3"
     - key: grid0
       display_name: grid0
-      version: "0.20.2"
+      version: "0.20.5"
     - key: word0
       display_name: word0
-      version: "0.22.1"
+      version: "0.22.4"
     - key: pdf0
       display_name: pdf0
-      version: "0.23.1"
+      version: "0.23.4"
     - key: plan0
       display_name: plan0
-      version: "0.1.1"
+      version: "0.1.8"
     - key: type0
       display_name: type0
-      version: "0.1.1"
+      version: "0.1.5"
 
 # ---------------------------------------------------------------------------------
 # The apps. Flip `enabled` to choose the subset. Each validates the Keycloak token
