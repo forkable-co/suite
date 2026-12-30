@@ -356,9 +356,12 @@ type0:
     audience: "0-suite"
   auth:
     apiToken: ""          # service/integration token; agents sign in via id0 (or password)
-  # Default is SQLite on a bundled volume; point at Postgres for HA:
-  # externalDatabase:
-  #   url: "postgres://type0:...@db:5432/type0"
+  # type0 requires Postgres; a single-instance one is bundled by default.
+  postgresql:
+    password: ""          # REQUIRED
+  # For managed/HA Postgres instead, set:
+  #   postgresql: { enabled: false }
+  #   externalDatabase: { url: "postgres://type0:...@db:5432/type0" }
   ingress:
     enabled: true
     hosts:
