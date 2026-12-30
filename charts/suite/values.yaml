@@ -127,6 +127,12 @@ gateway:
       - key: file0
         name: file0
         url: "https://file.example.org"
+      - key: plan0
+        name: plan0
+        url: "https://plan.example.org"
+      - key: type0
+        name: type0
+        url: "https://help.example.org"
     secureCookies: true
   ingress:
     enabled: true
@@ -231,16 +237,21 @@ pdf0:
             pathType: Prefix
 
 # ---------------------------------------------------------------------------------
-# plan0 / type0 — deployable suite components that are NOT yet on the shared
-# identity plane. They keep their own login (plan0: session + bearer token; type0:
-# API token + per-agent passwords), so they default to disabled. Enable to
-# co-deploy them in the release; the gateway can reverse-proxy them. Shared
-# sign-in (id0 JWKS) is a tracked follow-up — see each chart's NOTES.
+# plan0 / type0 — full suite citizens: both validate the Keycloak token the gateway
+# passes them (id0 JWKS, wired below), appear in the app switcher, and are reachable
+# via /enter. plan0 projects (user, org) into its own tables like grid0/word0/pdf0;
+# type0 (a single-tenant helpdesk) resolves a token entitled to `type0` to a support
+# agent. Disable either to leave it out of the release.
 plan0:
-  enabled: false
+  enabled: true
+  id0:
+    # In-cluster Keycloak certs endpoint (adjust the release name if not `acme`).
+    jwksUrl: "http://acme-keycloakx-http/realms/forkable/protocol/openid-connect/certs"
+    issuer: "http://acme-keycloakx-http/realms/forkable"
+    audience: "0-suite"
   postgresql:
-    superuserPassword: "" # REQUIRED when plan0.enabled
-    appPassword: ""       # REQUIRED when plan0.enabled
+    superuserPassword: "" # REQUIRED
+    appPassword: ""       # REQUIRED
   ingress:
     enabled: true
     hosts:
@@ -250,11 +261,16 @@ plan0:
             pathType: Prefix
 
 type0:
-  enabled: false
-  # The helpdesk dashboard/API. The cross-app support widget embeds in the other
-  # suite apps via its own channel secrets, independently of this toggle.
+  enabled: true
+  # The helpdesk dashboard/API. A suite token entitled to `type0` resolves to a
+  # support agent (provisioned by email on first sign-in). The cross-app support
+  # widget embeds in the other suite apps via its own channel secrets, independently.
+  id0:
+    jwksUrl: "http://acme-keycloakx-http/realms/forkable/protocol/openid-connect/certs"
+    issuer: "http://acme-keycloakx-http/realms/forkable"
+    audience: "0-suite"
   auth:
-    apiToken: ""          # set to require auth (empty = open mode; trial only)
+    apiToken: ""          # service/integration token; agents sign in via id0 (or password)
   # Default is SQLite on a bundled volume; point at Postgres for HA:
   # externalDatabase:
   #   url: "postgres://type0:...@db:5432/type0"
@@ -276,7 +292,7 @@ seed:
   orgName: "Acme Inc"
   orgAlias: "acme"
   # Products the first org is entitled to (should be a subset of the enabled apps).
-  entitlements: ["grid0", "word0", "pdf0", "file0"]
+  entitlements: ["grid0", "word0", "pdf0", "file0", "plan0", "type0"]
   adminEmail: "admin@acme.example"
   adminFirstName: "Suite"
   adminLastName: "Admin"
