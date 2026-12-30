@@ -1,0 +1,88 @@
+name: release
+
+# On a vX.Y.Z tag: package the umbrella chart, push it (OCI) to ghcr, keyless-sign
+# it, and cut a GitHub release. On a PR touching the chart (or manual dispatch):
+# dependency-build + lint + package only (nothing published except from a tag).
+# This repo ships only the chart — no image.
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - "charts/**"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+  id-token: write   # keyless cosign signing (Sigstore/Fulcio via the workflow OIDC)
+
+jobs:
+  chart:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - uses: sigstore/cosign-installer@v3
+      - name: Derive version
+        id: v
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=0.0.0-dev" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Dependency build
+        run: helm dependency build charts/suite
+      - name: Lint
+        run: |
+          helm lint charts/suite \
+            --set keycloak.adminPassword=x --set keycloak.dbPassword=x \
+            --set keycloak.id0AdminSecret=x --set id0.keycloak.adminClientSecret=x \
+            --set seed.adminPassword=x
+      - name: Package
+        run: |
+          helm package charts/suite \
+            --version "${{ steps.v.outputs.version }}" \
+            --app-version "${{ steps.v.outputs.version }}" \
+            --destination dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: helm-chart
+          path: dist/*.tgz
+      - name: Log in to ghcr
+        if: github.ref_type == 'tag'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push + sign chart (OCI) on tag
+        if: github.ref_type == 'tag'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
+          helm push "dist/suite-${{ steps.v.outputs.version }}.tgz" oci://ghcr.io/forkable-co/charts 2>&1 | tee push.log
+          DIGEST=$(grep -oE 'sha256:[0-9a-f]+' push.log | head -1)
+          test -n "$DIGEST" || { echo "no chart digest from helm push"; exit 1; }
+          cosign sign --yes "ghcr.io/forkable-co/charts/suite@${DIGEST}"
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [chart]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: helm-chart
+          path: dist
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "suite $GITHUB_REF_NAME" \
+            --generate-notes \
+            dist/*.tgz
