@@ -15,14 +15,23 @@
 # them to the same value.
 
 # ---------------------------------------------------------------------------------
-# Languages offered across the whole suite. Empty (the default) means every app
-# offers all the locales embedded in its image. Set a list to restrict the suite to
-# exactly those — one place, every app — e.g. [en, mi] for English + te reo Māori, or
-# [en, mi, sm] to add Samoan. English is always available regardless. This is a Helm
-# global, propagated to each app as the `SUITE_LOCALES` env; the app's language
-# picker then offers precisely this set.
+# Languages offered across the whole suite (central serving).
+#
+# Catalog data is NOT baked into the app images. Each app runs an init-container —
+# the 0-i18n *catalog image* pinned by `ref` — that extracts the chosen locales into
+# a volume the app serves and the SPA fetches at runtime. So you tick a few languages
+# in ONE place and every app offers exactly those; image size is independent of the
+# catalog count, and adding a language is a value flip + a `ref` bump, never an app
+# rebuild. English is always available (it is the key, not a catalog). Airgap: mirror
+# the single catalog image (ghcr.io/forkable-co/0-i18n:<ref>) — no install-time clone.
+#
+#   ref      the 0-i18n catalog image tag. Central serving is OFF while this is empty
+#            (apps then offer English only). Set it to a published 0-i18n release.
+#   locales  the enabled set, e.g. [en, mi] (English + te reo Māori) or [en, mi, sm]
+#            (add Samoan). Empty ⇒ every locale the catalog image carries.
 global:
   i18n:
+    ref: ""        # e.g. "0.1.0" — the ghcr.io/forkable-co/0-i18n catalog image tag
     locales: []
 
 # ---------------------------------------------------------------------------------
