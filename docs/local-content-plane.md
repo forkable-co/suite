@@ -97,6 +97,39 @@ kubectl --context kind-suite get secret acme-file0 -o jsonpath='{.data.POSTGRES_
 
 The smoke test reads the admin password from `acme-kc/seedAdminPassword` the same way.
 
+## Switch languages
+
+The kind profile ships **central serving** on, with English + te reo Māori enabled
+(`global.i18n.locales: [en, mi]` in `values-kind.yaml`). No catalogs are baked into
+the app images: the script builds + loads the **0-i18n catalog image**, and each app
+runs it as an init-container that extracts the enabled locales into a volume the app
+serves at `/app/i18n/<locale>.json` and the SPA fetches at runtime.
+
+Sign in, open any app, and use the **language picker** in its chrome — the UI
+re-renders in te reo Māori; a missing string falls back to English (English is the
+key). You can confirm the serving directly:
+
+```sh
+curl -s http://<node-ip>:32081/app/i18n/locales.json   # grid0: the offered locales
+curl -s http://<node-ip>:32081/app/i18n/mi.json | head  # the te reo Māori catalog
+```
+
+**Add or remove a language** — edit the one list and re-run; the picker updates with
+**no app image rebuild** (the init-container just extracts a different set):
+
+```sh
+# charts/suite/values-kind.yaml
+global:
+  i18n:
+    locales: [en, mi, sm]   # + Samoa
+
+./scripts/kind-local-content-plane.sh
+```
+
+A language appears only if the catalog image carries that app's catalog for it;
+otherwise the app simply doesn't offer it (no error). The catalog image is pinned by
+`global.i18n.ref` (here `local`; a real cluster pins a published `0-i18n` tag).
+
 ## Prove the cross-app flow
 
 ```sh
