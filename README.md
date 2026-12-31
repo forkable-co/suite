@@ -107,8 +107,37 @@ Four pieces turn the apps into a suite. They are deployed by this chart and are 
 
 ## Deploy
 
-Everything comes up from this chart — identity, shell, the content plane and the apps you enable — no side
-scripts.
+Everything comes up from this one chart — identity, shell, the content plane and every app — off a single
+base domain.
+
+### Turnkey (recommended)
+
+[`scripts/install.sh`](scripts/install.sh) takes one `--domain` and does the rest: it derives every host,
+enables an ingress for the apps **and for Keycloak** (the OIDC issuer has to be browser-reachable), wires the
+gateway's issuer/callback and the in-shell app URLs, sets the ingress class and (with a cert-manager
+ClusterIssuer) TLS, generates and reuses the secrets, and installs the published umbrella from
+`oci://ghcr.io/forkable-co/charts`:
+
+```sh
+scripts/install.sh --domain example.org \
+  --ingress-class nginx \
+  --tls-issuer letsencrypt-prod      # a cert-manager ClusterIssuer; omit for HTTP only
+```
+
+This stands up the full suite at `suite.example.org` (shell), `id.example.org` (Keycloak) and
+`grid|word|pdf|file|plan|help.example.org` (the apps), entitles the seeded org to every app, and prints the
+admin sign-in. Safe to re-run — it never rotates a generated password. `--dry-run` renders without
+installing; `--help` lists every flag (including `--i18n-ref`/`--i18n-locales` for enabled languages).
+
+**Prerequisites:** an ingress controller (class `nginx` by default), optionally cert-manager with a
+ClusterIssuer, a default StorageClass (each app + Keycloak bring a small bundled Postgres), and DNS pointing
+those hosts — a wildcard `*.example.org` is simplest — at the ingress controller's external address.
+
+### By hand
+
+The script is a thin wrapper over `helm`; drive it yourself if you prefer. Two things the old one-liner got
+wrong: **every** app is on by default (so each needs a database password — plan0 and type0 included), and
+**type0 takes a single `postgresql.password`** where the others take `superuserPassword` + `appPassword`:
 
 ```sh
 helm dependency build charts/suite
@@ -116,22 +145,23 @@ helm dependency build charts/suite
 helm install acme charts/suite \
   --set keycloak.adminPassword=... --set keycloak.dbPassword=... \
   --set keycloak.id0AdminSecret=SHARED --set id0.keycloak.adminClientSecret=SHARED \
+  --set seed.adminPassword=... \
   --set file0.postgresql.superuserPassword=... --set file0.postgresql.appPassword=... \
   --set word0.postgresql.superuserPassword=... --set word0.postgresql.appPassword=... \
   --set grid0.postgresql.superuserPassword=... --set grid0.postgresql.appPassword=... \
   --set pdf0.postgresql.superuserPassword=...  --set pdf0.postgresql.appPassword=... \
-  --set seed.adminPassword=... \
-  --set word0.enabled=false        # e.g. deploy without word0
+  --set plan0.postgresql.superuserPassword=... --set plan0.postgresql.appPassword=... \
+  --set type0.postgresql.password=... \
+  -f values-cluster.example.yaml   # hosts, ingress class/TLS and the OIDC URLs
 ```
 
 Each app is a dependency from `oci://ghcr.io/forkable-co/charts`, toggled by its `.enabled` flag; id0 and the
-gateway are always on. The apps fetch the realm JWKS from Keycloak by URL (`id0.jwksUrl`, defaulted to the
-in-cluster endpoint) — no key paste. Set the ingress hosts in `values.yaml`, point `id0.keycloak.url` and the
-apps' `jwksUrl`/`issuer` at the in-cluster Keycloak service, and the gateway's `oidc.issuer`/`redirectUrl` at
-the browser-reachable Keycloak + gateway URLs.
+gateway are always on, and the apps fetch the realm JWKS from Keycloak by URL — no key paste. The browser only
+reaches the gateway and Keycloak, so both need a public ingress: the gateway's `oidc.issuer` is the
+browser-reachable Keycloak URL and `oidc.redirectUrl` its own callback. See
+[`values-cluster.example.yaml`](values-cluster.example.yaml) for the full host/ingress/TLS/OIDC wiring.
 
-For a one-command local cluster (kind), see [`scripts/`](scripts/) and
-[`docs/local-content-plane.md`](docs/local-content-plane.md).
+For a one-command local cluster (kind), see [`docs/local-content-plane.md`](docs/local-content-plane.md).
 
 ### Secrets
 
@@ -142,7 +172,7 @@ Keycloak signs the tokens — there is no suite-managed keypair. Provide:
 | `keycloak.adminPassword` | Keycloak master-admin bootstrap |
 | `keycloak.dbPassword` | the bundled Keycloak Postgres |
 | `keycloak.id0AdminSecret` **and** `id0.keycloak.adminClientSecret` | the `id0-admin` client secret — **set both to the same value** (one is rendered into the realm, one is what id0 authenticates with) |
-| `<app>.postgresql.{superuser,app}Password` | each enabled app's database |
+| `<app>.postgresql.{superuser,app}Password` | each enabled app's database — **except type0**, which takes a single `type0.postgresql.password` |
 | `seed.adminPassword` | the first org admin, seeded on install |
 
 ## The repositories
