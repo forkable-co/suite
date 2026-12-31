@@ -38,7 +38,9 @@ dependencies:
     # as the reference adopter. 0.1.1 tolerates an unpublished component chart.
     # 0.1.5 keyless-verifies chart signatures (the `signed` badge). 0.1.7 wires the
     # verify issuer/identity env so an apply-enabled bundle satisfies its own gate.
-    version: "0.1.7"
+    # 0.1.8 reads installed versions from the live Helm release (cards self-correct
+    # after an apply, instead of the frozen --reuse-values snapshot).
+    version: "0.1.8"
     repository: oci://ghcr.io/forkable-co/charts
     condition: updater.enabled
   # file0 — the content plane: the document service grid0/word0/pdf0 read from and
