@@ -19,6 +19,8 @@
 #     DIFFERENT passwords (delete and recreate instead).
 #   * file0 and pdf0 checked out as sibling repos (override with FILE0_DIR/PDF0_DIR);
 #     pdf0 on the branch carrying its file0-client work until it merges.
+#   * 0-i18n checked out as a sibling repo for the catalog image (central serving;
+#     override with I18N0_DIR). Absent → the suite comes up English-only.
 #   * docker, kind, kubectl, helm, openssl on PATH.
 #
 # Safe to re-run: credentials are reused (never rotated) and the rest converges.
@@ -32,6 +34,10 @@ PDF0_DIR=${PDF0_DIR:-"$(cd "$(dirname "$0")/../../pdf0" && pwd)"}
 WORD0_DIR=${WORD0_DIR:-"$(cd "$(dirname "$0")/../../word0" && pwd)"}
 GRID0_DIR=${GRID0_DIR:-"$(cd "$(dirname "$0")/../../grid0" && pwd)"}
 GATEWAY_DIR=${GATEWAY_DIR:-"$(cd "$(dirname "$0")/../../gateway" && pwd)"}
+# The 0-i18n catalog image (central serving): the init-container every app runs to
+# fill its /app/i18n volume with the enabled locales. Built from the sibling 0-i18n
+# checkout here; a real cluster pulls the published ghcr.io/forkable-co/0-i18n tag.
+I18N0_DIR=${I18N0_DIR:-"$(cd "$(dirname "$0")/../../0-i18n" && pwd 2>/dev/null)"}
 SUITE_CHART=${SUITE_CHART:-"$(cd "$(dirname "$0")/../charts/suite" && pwd)"}
 VALUES=${VALUES:-"$SUITE_CHART/values-kind.yaml"}
 # The node IP the committed profile assumes; detected below and substituted if it
@@ -60,6 +66,20 @@ echo ">> building images (file0, pdf0, word0, grid0, gateway)"
 ( cd "$GRID0_DIR"   && docker build -t grid0:local   . )
 ( cd "$GATEWAY_DIR" && docker build -t gateway:local . )
 kind load docker-image file0:local pdf0:local word0:local grid0:local gateway:local --name "$KIND_CLUSTER"
+
+# Central serving: build + load the 0-i18n catalog image the apps' init-containers
+# run to fill their /app/i18n volumes (values-kind.yaml sets global.i18n.ref=local +
+# locales=[en, mi]). Skipped with a warning if the sibling 0-i18n checkout has no
+# catalog Dockerfile — the suite still comes up, English-only.
+if [ -n "$I18N0_DIR" ] && [ -f "$I18N0_DIR/Dockerfile" ]; then
+  echo ">> building 0-i18n catalog image (central serving)"
+  ( cd "$I18N0_DIR" && docker build -t 0-i18n:local . )
+  docker tag 0-i18n:local ghcr.io/forkable-co/0-i18n:local
+  kind load docker-image ghcr.io/forkable-co/0-i18n:local --name "$KIND_CLUSTER"
+else
+  echo ">> WARNING: no 0-i18n catalog image (set I18N0_DIR to a 0-i18n checkout with the catalog Dockerfile)."
+  echo ">>          The suite will come up English-only; language switching needs central serving."
+fi
 
 # --- 2. Resolve credentials -----------------------------------------------------
 # values-kind.yaml ships no passwords; generate them on first run and reuse them
@@ -151,6 +171,12 @@ Sign in as the seeded org admin:
 
 The launcher lists grid0, word0, file0 and pdf0. Store documents in file0; run the
 cross-app render with scripts/smoke-content-plane.sh.
+
+Languages: this profile enables English + te reo Māori (central serving). Open any
+app and use the language picker in its chrome to switch — the catalog is fetched at
+runtime from the app's /app/i18n volume, not baked into the image. To change the set
+(e.g. add Samoan), edit global.i18n.locales in charts/suite/values-kind.yaml to
+[en, mi, sm] and re-run this script; the picker updates with no image rebuild.
 
 Capturing the generated credentials (all live in cluster Secrets):
 

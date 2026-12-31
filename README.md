@@ -58,6 +58,10 @@ You'll need `docker`, `kind`, `kubectl`, `helm` and `openssl` on your `PATH`, an
 as sibling folders (the script builds the content-plane apps from source). It generates the dev credentials,
 installs the umbrella, entitles a seeded org, and prints how to sign in.
 
+**It comes up bilingual.** The kind profile enables **English + te reo Māori** — sign in, open any app, and use
+the language picker in its chrome to switch; translations are served at runtime, not baked into the images.
+Add a language (e.g. Samoan) by editing one list, `global.i18n.locales`, and re-running — no image rebuild.
+
 ➡️ **Full step-by-step — prerequisites, the one command, signing in, and troubleshooting:
 [docs/local-content-plane.md](docs/local-content-plane.md).**
 

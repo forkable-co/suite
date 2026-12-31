@@ -211,3 +211,20 @@ seed:
   adminFirstName: "Suite"
   adminLastName: "Admin"
   adminPassword: ""   # supplied by the script (this is the shell sign-in password)
+
+# --- i18n central serving -------------------------------------------------------
+# The kind "try it" profile ships multilingual so the feature is visible out of the
+# box: every app offers English + te reo Māori, served at runtime from the 0-i18n
+# catalog image the script builds + loads as :local. Flip `locales` to add/remove
+# languages (e.g. [en, mi, sm] for Samoa) and re-run — no app image rebuild.
+# (Production's default is opt-in: global.i18n.ref is "" in values.yaml.)
+global:
+  i18n:
+    ref: "local"
+    locales: [en, mi]
+
+# Content-plane profile: helpdesk/planning off (as the documented kind flow).
+plan0:
+  enabled: false
+type0:
+  enabled: false
