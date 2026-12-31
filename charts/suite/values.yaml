@@ -15,6 +15,17 @@
 # them to the same value.
 
 # ---------------------------------------------------------------------------------
+# Languages offered across the whole suite. Empty (the default) means every app
+# offers all the locales embedded in its image. Set a list to restrict the suite to
+# exactly those — one place, every app — e.g. [en, mi] for English + te reo Māori, or
+# [en, mi, sm] to add Samoan. English is always available regardless. This is a Helm
+# global, propagated to each app as the `SUITE_LOCALES` env; the app's language
+# picker then offers precisely this set.
+global:
+  i18n:
+    locales: []
+
+# ---------------------------------------------------------------------------------
 # Keycloak — the identity engine (always on). Bundled via the codecentric/keycloakx
 # subchart (upstream image, pinned to 26.8.4) with a small bundled Postgres.
 keycloak:
