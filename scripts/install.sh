@@ -202,6 +202,10 @@ tls_block() { # <indent-spaces> <host> <secretName>
     # browser gets through the gateway), not the in-cluster default it ships with.
     echo "  id0:"
     echo "    issuer: \"$SCHEME://$ID_HOST/realms/forkable\""
+    # plan0 denies framing by default; let the suite shell embed it in its app iframe.
+    if [ "$app" = plan0 ]; then
+      echo "  frameAncestors: \"'self' $SCHEME://$SUITE_HOST\""
+    fi
     echo "  ingress:"
     echo "    enabled: true"
     echo "    className: $INGRESS_CLASS"
