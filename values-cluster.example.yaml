@@ -35,6 +35,12 @@ keycloakx:
       - hosts: [id.example.org]
         secretName: acme-kc-tls
 
+# id0 — validate caller tokens against the public issuer (it reaches Keycloak
+# in-cluster for admin calls, but browser tokens carry the public iss).
+id0:
+  keycloak:
+    issuer: "https://id.example.org/realms/forkable"
+
 # gateway — the shell host, the OIDC wiring, and the in-shell app URLs.
 gateway:
   gateway:
