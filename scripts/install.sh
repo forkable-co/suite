@@ -87,6 +87,8 @@ HELM=(helm); KUBECTL=(kubectl)
 # --- hosts derived from the one domain ------------------------------------------
 SUITE_HOST="suite.$DOMAIN"
 ID_HOST="id.$DOMAIN"
+# https when TLS is on, else http — the scheme Keycloak mints into token issuers.
+SCHEME=$([ -n "$TLS_ISSUER" ] && echo https || echo http)
 # app key -> host prefix (the gateway's app keys; type0 is surfaced as "help")
 APPS=(grid0 word0 pdf0 file0 plan0 type0)
 host_for() { case "$1" in
@@ -163,13 +165,13 @@ tls_block() { # <indent-spaces> <host> <secretName>
   echo "  gateway:"
   echo "    brand: \"$BRAND\""
   echo "    oidc:"
-  echo "      issuer: \"https://$ID_HOST/realms/forkable\""
-  echo "      redirectUrl: \"https://$SUITE_HOST/auth/callback\""
+  echo "      issuer: \"$SCHEME://$ID_HOST/realms/forkable\""
+  echo "      redirectUrl: \"$SCHEME://$SUITE_HOST/auth/callback\""
   echo "    apps:"
   for app in "${APPS[@]}"; do
     echo "      - key: $app"
     echo "        name: $app"
-    echo "        url: \"https://$(host_for "$app")\""
+    echo "        url: \"$SCHEME://$(host_for "$app")\""
   done
   echo "  ingress:"
   echo "    enabled: true"
@@ -187,6 +189,10 @@ tls_block() { # <indent-spaces> <host> <secretName>
   for app in "${APPS[@]}"; do
     h=$(host_for "$app")
     echo "$app:"
+    # every app must validate tokens whose issuer is the PUBLIC Keycloak URL (what the
+    # browser gets through the gateway), not the in-cluster default it ships with.
+    echo "  id0:"
+    echo "    issuer: \"$SCHEME://$ID_HOST/realms/forkable\""
     echo "  ingress:"
     echo "    enabled: true"
     echo "    className: $INGRESS_CLASS"
