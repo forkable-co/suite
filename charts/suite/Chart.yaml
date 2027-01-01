@@ -50,24 +50,24 @@ dependencies:
   - name: file0
     # 0.2.0: open a library document in its suite app (not a download) + the
     # suite-consistent greeting/start screen on the hub and library views.
-    version: "0.3.3"
+    version: "0.3.4"
     repository: oci://ghcr.io/forkable-co/charts
     condition: file0.enabled
   - name: grid0
     # 0.20.2: org-membership claim + JWKS-by-URL (no paste). Tracks GridCraft 0.20.
-    version: "0.20.5"
+    version: "0.20.6"
     repository: oci://ghcr.io/forkable-co/charts
     condition: grid0.enabled
   - name: word0
     # 0.22.1: org-membership claim + JWKS-by-URL. Tracks WordCraft 0.22.
-    version: "0.22.4"
+    version: "0.22.5"
     repository: oci://ghcr.io/forkable-co/charts
     condition: word0.enabled
   - name: pdf0
     # 0.23.1: pdf0 as a file0 client over the shared content plane (doc.render,
     # suite library, view/deep-link a file0 PDF) + configurable blob backend +
     # shared Backstage. Tracks PdfCraft 0.23.
-    version: "0.23.4"
+    version: "0.23.5"
     repository: oci://ghcr.io/forkable-co/charts
     condition: pdf0.enabled
   - name: plan0
@@ -80,6 +80,6 @@ dependencies:
   - name: type0
     # helpdesk on the identity plane; bundled Postgres; suite header (standalone);
     # the cross-app monitor widget embeds in the other apps over channel secrets.
-    version: "0.1.5"
+    version: "0.1.6"
     repository: oci://ghcr.io/forkable-co/charts
     condition: type0.enabled
