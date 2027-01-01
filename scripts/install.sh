@@ -126,7 +126,7 @@ secrets+=( --set "type0.postgresql.password=$T0" )
 VALUES_OUT=$(mktemp "${TMPDIR:-/tmp}/suite-values.XXXXXX.yaml")
 trap 'rm -f "$VALUES_OUT"' EXIT
 
-tls_anno() { [ -n "$TLS_ISSUER" ] && printf '      cert-manager.io/cluster-issuer: %s\n' "$TLS_ISSUER"; }
+tls_anno() { [ -n "$TLS_ISSUER" ] || return 0; printf '      cert-manager.io/cluster-issuer: %s\n' "$TLS_ISSUER"; }
 tls_block() { # <indent-spaces> <host> <secretName>
   [ -n "$TLS_ISSUER" ] || return 0
   local i=$1 h=$2 s=$3
