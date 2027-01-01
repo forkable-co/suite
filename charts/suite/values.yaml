@@ -116,6 +116,11 @@ id0:
     # `acme-keycloakx-http` on port 80; relativePath "/" above keeps the issuer clean.
     url: "http://acme-keycloakx-http"
     realm: forkable
+    # Public issuer a caller's token carries in `iss` — the browser-reachable
+    # Keycloak. Leave empty for a single-host deploy (derived from `url`); set it to
+    # e.g. https://id.<domain>/realms/forkable when sign-in is on its own hostname,
+    # so id0 accepts those tokens. scripts/install.sh sets this from --domain.
+    issuer: ""
     adminClientId: id0-admin
     adminClientSecret: ""   # REQUIRED — must equal keycloak.id0AdminSecret above
     adminRole: suite-admin

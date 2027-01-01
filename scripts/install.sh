@@ -163,6 +163,12 @@ tls_block() { # <indent-spaces> <host> <secretName>
   echo "            pathType: Prefix"
   tls_block "    " "$ID_HOST" "${RELEASE}-kc-tls"
 
+  # id0 validates caller tokens against the PUBLIC issuer (browser tokens carry it),
+  # while still reaching Keycloak in-cluster for admin calls + JWKS.
+  echo "id0:"
+  echo "  keycloak:"
+  echo "    issuer: \"$SCHEME://$ID_HOST/realms/forkable\""
+
   # gateway — shell host, OIDC wiring, and the in-shell app URLs
   echo "gateway:"
   echo "  gateway:"
