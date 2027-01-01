@@ -1,0 +1,123 @@
+# values-cluster.example.yaml — the host / ingress / TLS / OIDC wiring for a real
+# cluster, as one base domain. Copy it, replace every `example.org` with your domain
+# (a wildcard *.example.org pointed at your ingress controller is simplest), and:
+#
+#   helm install acme oci://ghcr.io/forkable-co/charts/suite -f values-cluster.example.yaml \
+#     --set keycloak.adminPassword=... (and the other secrets — see README "Secrets")
+#
+# `scripts/install.sh --domain example.org` generates this same wiring from the one
+# flag and manages the secrets for you; this file is the by-hand equivalent.
+#
+# TLS here assumes cert-manager with a ClusterIssuer named `letsencrypt-prod`. No
+# cert-manager? Drop the `cert-manager.io/cluster-issuer` annotations and the `tls:`
+# blocks and serve HTTP (fine for a throwaway test cluster).
+
+# Enabled languages (central serving). Needs a published catalog image tag; leave
+# empty for English-only.
+# global:
+#   i18n:
+#     ref: "0.1.0"
+#     locales: [en, mi, sm]
+
+# Keycloak — the OIDC issuer, which the browser must reach.
+keycloakx:
+  ingress:
+    enabled: true
+    ingressClassName: nginx
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+    rules:
+      - host: id.example.org
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - hosts: [id.example.org]
+        secretName: acme-kc-tls
+
+# gateway — the shell host, the OIDC wiring, and the in-shell app URLs.
+gateway:
+  gateway:
+    brand: Forkable
+    oidc:
+      issuer: "https://id.example.org/realms/forkable"
+      redirectUrl: "https://suite.example.org/auth/callback"
+    apps:
+      - { key: grid0, name: grid0, url: "https://grid.example.org" }
+      - { key: word0, name: word0, url: "https://word.example.org" }
+      - { key: pdf0,  name: pdf0,  url: "https://pdf.example.org" }
+      - { key: file0, name: file0, url: "https://file.example.org" }
+      - { key: plan0, name: plan0, url: "https://plan.example.org" }
+      - { key: type0, name: type0, url: "https://help.example.org" }
+  ingress:
+    enabled: true
+    className: nginx
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+    hosts:
+      - host: suite.example.org
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - hosts: [suite.example.org]
+        secretName: acme-suite-tls
+
+# The apps — one public host each (type0 is surfaced as "help").
+file0:
+  ingress: &ing
+    enabled: true
+    className: nginx
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+    hosts:
+      - host: file.example.org
+        paths: [{ path: /, pathType: Prefix }]
+    tls:
+      - hosts: [file.example.org]
+        secretName: acme-file0-tls
+grid0:
+  ingress:
+    <<: *ing
+    hosts:
+      - host: grid.example.org
+        paths: [{ path: /, pathType: Prefix }]
+    tls:
+      - hosts: [grid.example.org]
+        secretName: acme-grid0-tls
+word0:
+  ingress:
+    <<: *ing
+    hosts:
+      - host: word.example.org
+        paths: [{ path: /, pathType: Prefix }]
+    tls:
+      - hosts: [word.example.org]
+        secretName: acme-word0-tls
+pdf0:
+  ingress:
+    <<: *ing
+    hosts:
+      - host: pdf.example.org
+        paths: [{ path: /, pathType: Prefix }]
+    tls:
+      - hosts: [pdf.example.org]
+        secretName: acme-pdf0-tls
+plan0:
+  ingress:
+    <<: *ing
+    hosts:
+      - host: plan.example.org
+        paths: [{ path: /, pathType: Prefix }]
+    tls:
+      - hosts: [plan.example.org]
+        secretName: acme-plan0-tls
+type0:
+  ingress:
+    <<: *ing
+    hosts:
+      - host: help.example.org
+        paths: [{ path: /, pathType: Prefix }]
+    tls:
+      - hosts: [help.example.org]
+        secretName: acme-type0-tls
