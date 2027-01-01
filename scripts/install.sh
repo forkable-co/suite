@@ -33,7 +33,7 @@ set -euo pipefail
 
 # --- flags ----------------------------------------------------------------------
 DOMAIN="" CTX="" RELEASE="acme" CHART_REF="oci://ghcr.io/forkable-co/charts/suite"
-CHART_VERSION="" INGRESS_CLASS="nginx" TLS_ISSUER="" BRAND="Forkable"
+CHART_VERSION="" INGRESS_CLASS="nginx" TLS_ISSUER="" BRAND="Forkable" ADMIN_EMAIL="admin@acme.example"
 I18N_REF="" I18N_LOCALES="" DRY_RUN=0
 
 usage() {
@@ -50,6 +50,7 @@ Options:
   --tls-issuer <name>   cert-manager ClusterIssuer; enables HTTPS on every host
                         (omit → HTTP only, fine for a throwaway test cluster)
   --brand <text>        shell brand/headline (default: Forkable)
+  --admin-email <e>     seeded org-admin sign-in email (default: admin@acme.example)
   --i18n-ref <tag>      ghcr.io/forkable-co/0-i18n image tag for central serving
   --i18n-locales <csv>  enabled locales, e.g. en,mi,sm (requires --i18n-ref)
   --chart-ref <ref>     chart to install (default: the published OCI umbrella);
@@ -68,6 +69,7 @@ while [ $# -gt 0 ]; do
     --ingress-class) INGRESS_CLASS=$2; shift 2;;
     --tls-issuer)    TLS_ISSUER=$2; shift 2;;
     --brand)         BRAND=$2; shift 2;;
+    --admin-email)   ADMIN_EMAIL=$2; shift 2;;
     --i18n-ref)      I18N_REF=$2; shift 2;;
     --i18n-locales)  I18N_LOCALES=$2; shift 2;;
     --chart-ref)     CHART_REF=$2; shift 2;;
@@ -112,6 +114,7 @@ secrets=(
   --set "keycloak.id0AdminSecret=$ID0_SECRET"
   --set "id0.keycloak.adminClientSecret=$ID0_SECRET"
   --set "seed.adminPassword=$SEED_ADMIN"
+  --set "seed.adminEmail=$ADMIN_EMAIL"
 )
 # file0/word0/grid0/pdf0/plan0 take a superuser + app password; type0 takes one.
 for app in grid0 word0 pdf0 file0 plan0; do
@@ -254,7 +257,7 @@ Suite is installing. Point DNS for these hosts at your ingress controller:
 
 Sign in as the seeded org admin:
 
-  email:     admin@acme.test
+  email:     $ADMIN_EMAIL
   password:  $SEED_ADMIN
 
 Retrieve generated credentials later (they live only in cluster Secrets):
