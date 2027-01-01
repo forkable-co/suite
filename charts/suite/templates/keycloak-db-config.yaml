@@ -1,0 +1,27 @@
+{{- if .Values.keycloakx.enabled }}
+{{- $ext := .Values.keycloak.externalDatabase | default dict }}
+# Keycloak DB connection (non-secret), consumed by keycloakx via extraEnvFrom. Holds
+# either the bundled Postgres host or keycloak.externalDatabase, so switching to a
+# managed DB is a values toggle and needs no edit to the keycloakx passthrough. The
+# password is NOT here — it stays a secretKeyRef in keycloakx.extraEnv.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-kc-db
+  labels:
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/instance: {{ .Release.Name }}
+data:
+  KC_DB: "postgres"
+{{- if $ext.enabled }}
+  KC_DB_URL_HOST: {{ required "keycloak.externalDatabase.host is required when externalDatabase.enabled" $ext.host | quote }}
+  KC_DB_URL_PORT: {{ $ext.port | default 5432 | quote }}
+  KC_DB_URL_DATABASE: {{ $ext.database | default "keycloak" | quote }}
+  KC_DB_USERNAME: {{ $ext.username | default "keycloak" | quote }}
+{{- else }}
+  KC_DB_URL_HOST: {{ printf "%s-kc-postgres" .Release.Name | quote }}
+  KC_DB_URL_PORT: "5432"
+  KC_DB_URL_DATABASE: "keycloak"
+  KC_DB_USERNAME: "keycloak"
+{{- end }}
+{{- end }}
