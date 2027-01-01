@@ -120,6 +120,8 @@ pdf0:
 plan0:
   id0:
     issuer: "https://id.example.org/realms/forkable"
+  # plan0 denies framing by default; allow the suite shell to embed it in its iframe.
+  frameAncestors: "'self' https://suite.example.org"
   ingress:
     <<: *ing
     hosts:

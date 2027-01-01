@@ -24,10 +24,11 @@ dependencies:
     repository: oci://ghcr.io/forkable-co/charts
     condition: id0.enabled
   - name: gateway
+    # 0.5.4: branded logout (id_token_hint skips Keycloak's unbranded page).
     # 0.5.0: UPDATER_URL passthrough — the admin shell gains the Updates area at
     # /admin/updates. (0.4.0: configurable brand, tile accents, deep-links,
     # remember-last-app.)
-    version: "0.5.3"
+    version: "0.5.4"
     repository: oci://ghcr.io/forkable-co/charts
     condition: gateway.enabled
   - name: updater
@@ -72,7 +73,8 @@ dependencies:
   - name: plan0
     # on the identity plane (validates id0 JWKS) + serves its SPA with the suite
     # header (standalone) and the monitor widget. Tracks plan0 0.1.
-    version: "0.1.8"
+    # 0.1.9: configurable frameAncestors so the suite shell can embed plan0.
+    version: "0.1.9"
     repository: oci://ghcr.io/forkable-co/charts
     condition: plan0.enabled
   - name: type0
