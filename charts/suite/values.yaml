@@ -39,12 +39,35 @@ global:
 # subchart (upstream image, pinned to 26.8.4) with a small bundled Postgres.
 keycloak:
   adminPassword: ""        # REQUIRED — Keycloak master admin bootstrap password
-  dbPassword: ""           # REQUIRED — the bundled Keycloak Postgres password
+  dbPassword: ""           # REQUIRED — Keycloak's Postgres password (bundled or external)
   id0AdminSecret: ""       # REQUIRED — must equal id0.keycloak.adminClientSecret
   postgresImage: postgres:18
   storage:
     size: 8Gi
     storageClassName: ""
+
+  # --- External database (item 5) ----------------------------------------------
+  # By default a small Postgres is bundled (the StatefulSet above). To put Keycloak
+  # on a managed/cloud database instead — e.g. all suite databases on one instance —
+  # set enabled: true and the connection details. The bundled Postgres is then not
+  # deployed, and Keycloak connects here. The password still comes from the `dbPassword`
+  # key of the kc Secret (set keycloak.dbPassword, or supply it via manageSecret: false).
+  externalDatabase:
+    enabled: false
+    host: ""               # REQUIRED when enabled — managed Postgres host
+    port: 5432
+    database: keycloak
+    username: keycloak
+
+  # --- Bring-your-own Secret (item 6) ------------------------------------------
+  # By default the chart renders a Secret named `<release>-kc` from the plaintext
+  # values above. To keep these out of values (sealed-secrets / external-secrets /
+  # a cloud secret manager), set manageSecret: false and pre-create a Secret named
+  # exactly `<release>-kc` with keys: adminPassword, dbPassword, seedAdminPassword
+  # (when seeding) and id0AdminSecret. NOTE: keycloak.id0AdminSecret must STILL be
+  # set as a value even then — it is compiled into the imported realm JSON at
+  # template time (a realm-import limitation; realm-as-code removes even this).
+  manageSecret: true
 
 # keycloakx subchart values (passed through). We set the image, the start args
 # (Organizations + realm import), the DB + admin bootstrap via extraEnv (tpl'd so it
@@ -70,16 +93,12 @@ keycloakx:
     - "--http-enabled=true"
     - "--hostname-strict=false"
     - "--proxy-headers=xforwarded"
-  # DB + admin bootstrap. tpl-rendered in the subchart, so {{ .Release.Name }} works.
+  # DB connection (KC_DB*, non-secret) comes from the suite-rendered ConfigMap
+  # `<release>-kc-db` via extraEnvFrom below — so the DB host follows
+  # keycloak.externalDatabase without editing this passthrough. The password and the
+  # admin bootstrap stay here as secretKeyRefs. tpl-rendered in the subchart, so
+  # {{ .Release.Name }} works.
   extraEnv: |
-    - name: KC_DB
-      value: postgres
-    - name: KC_DB_URL_HOST
-      value: "{{ .Release.Name }}-kc-postgres"
-    - name: KC_DB_URL_DATABASE
-      value: keycloak
-    - name: KC_DB_USERNAME
-      value: keycloak
     - name: KC_DB_PASSWORD
       valueFrom:
         secretKeyRef:
@@ -92,6 +111,12 @@ keycloakx:
         secretKeyRef:
           name: "{{ .Release.Name }}-kc"
           key: adminPassword
+  # KC_DB / KC_DB_URL_HOST / KC_DB_URL_PORT / KC_DB_URL_DATABASE / KC_DB_USERNAME —
+  # rendered by the suite into the `<release>-kc-db` ConfigMap from the bundled
+  # defaults or keycloak.externalDatabase.
+  extraEnvFrom: |
+    - configMapRef:
+        name: "{{ .Release.Name }}-kc-db"
   # The "forkable" login theme is baked into the image (providers/), not mounted —
   # so the only extra volume here is the imported realm.
   extraVolumes: |
@@ -265,6 +290,32 @@ file0:
   postgresql:
     superuserPassword: "" # REQUIRED
     appPassword: ""       # REQUIRED
+  # Where user data (document bytes) is stored. file0 is the suite's ONE byte writer,
+  # so this is the single place object storage is configured for the whole product.
+  # Default `pg` keeps bytes in Postgres (turnkey). For real deployments point it at
+  # any object store — credentials go in a Secret, never a plaintext value (prefer an
+  # ambient cloud role: AWS IRSA, GCP Workload Identity, Azure Managed Identity). The
+  # full value surface is in the file0 chart's values (blob.s3/gcs/azblob/webdav).
+  # Examples (uncomment one):
+  blob:
+    backend: pg
+    # S3 / DigitalOcean Spaces / Cloudflare R2 / MinIO / Backblaze B2:
+    # backend: s3
+    # s3:
+    #   bucket: my-suite-docs
+    #   region: us-east-1
+    #   endpoint: ""                 # set for non-AWS, e.g. https://nyc3.digitaloceanspaces.com
+    #   virtualHostStyle: false      # keep false for MinIO/on-prem
+    #   existingSecret: suite-blob   # a Secret with BLOB_S3_ACCESS_KEY_ID / BLOB_S3_SECRET_ACCESS_KEY
+    # Google Cloud Storage (prefer Workload Identity — set no credential):
+    # backend: gcs
+    # gcs:
+    #   bucket: my-suite-docs
+    # Azure Blob (prefer Managed Identity — set no key):
+    # backend: azblob
+    # azblob:
+    #   container: my-suite-docs
+    #   accountName: mystorageacct
   ingress:
     enabled: true
     hosts:

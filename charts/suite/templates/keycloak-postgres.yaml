@@ -1,7 +1,7 @@
-{{- if .Values.keycloakx.enabled }}
-# A small bundled Postgres for Keycloak (turnkey self-host). For production/HA, point
-# keycloakx at a managed database instead (set keycloakx.extraEnv KC_DB_URL_HOST etc.
-# and disable this by templating it out).
+{{- if and .Values.keycloakx.enabled (not (.Values.keycloak.externalDatabase | default dict).enabled) }}
+# A small bundled Postgres for Keycloak (turnkey self-host). For production/HA, set
+# keycloak.externalDatabase.enabled=true to put Keycloak on a managed database — the
+# bundled Postgres below is then not deployed and keycloakx connects to the external one.
 apiVersion: v1
 kind: Service
 metadata:
