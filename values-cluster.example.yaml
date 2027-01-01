@@ -65,6 +65,8 @@ gateway:
 
 # The apps — one public host each (type0 is surfaced as "help").
 file0:
+  id0:
+    issuer: "https://id.example.org/realms/forkable"
   ingress: &ing
     enabled: true
     className: nginx
@@ -77,6 +79,8 @@ file0:
       - hosts: [file.example.org]
         secretName: acme-file0-tls
 grid0:
+  id0:
+    issuer: "https://id.example.org/realms/forkable"
   ingress:
     <<: *ing
     hosts:
@@ -86,6 +90,8 @@ grid0:
       - hosts: [grid.example.org]
         secretName: acme-grid0-tls
 word0:
+  id0:
+    issuer: "https://id.example.org/realms/forkable"
   ingress:
     <<: *ing
     hosts:
@@ -95,6 +101,8 @@ word0:
       - hosts: [word.example.org]
         secretName: acme-word0-tls
 pdf0:
+  id0:
+    issuer: "https://id.example.org/realms/forkable"
   ingress:
     <<: *ing
     hosts:
@@ -104,6 +112,8 @@ pdf0:
       - hosts: [pdf.example.org]
         secretName: acme-pdf0-tls
 plan0:
+  id0:
+    issuer: "https://id.example.org/realms/forkable"
   ingress:
     <<: *ing
     hosts:
@@ -113,6 +123,8 @@ plan0:
       - hosts: [plan.example.org]
         secretName: acme-plan0-tls
 type0:
+  id0:
+    issuer: "https://id.example.org/realms/forkable"
   ingress:
     <<: *ing
     hosts:
