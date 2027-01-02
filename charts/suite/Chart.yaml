@@ -48,9 +48,10 @@ dependencies:
   # write renditions back to (Open from suite / Save to suite). Enable it and the
   # apps' FILE0_URL points at its in-cluster Service.
   - name: file0
-    # 0.2.0: open a library document in its suite app (not a download) + the
-    # suite-consistent greeting/start screen on the hub and library views.
-    version: "0.3.4"
+    # 0.4.0: configurable object-storage backend (fs/pg/s3/gcs/azblob/webdav),
+    # S3 path-style toggle, boot-time reachability probe, and Secret-backed blob
+    # credentials (never plaintext env) — wired up via file0.blob in values.yaml.
+    version: "0.4.0"
     repository: oci://ghcr.io/forkable-co/charts
     condition: file0.enabled
   - name: grid0
